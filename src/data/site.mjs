@@ -4,6 +4,7 @@ import { improvePages, remediationRedirects, redirectPresets as earlierRedirectP
 import { applyReviewImprovements, reviewRedirects, reviewRedirectPresets } from "./remediation-2026-11.mjs";
 import { epoxyMeasurementLinks, epoxyResinCalculatorsByBrand } from "./epoxy-resin-intents-2026-11.mjs";
 import { epoxyFlooringCostCalculator, totalBoatEpoxyKitCalculator } from "./project-calculators-2026-11.mjs";
+import { embedCalculatorGuide, epoxyPlanningData, systemThreeKitCalculator, westSystemKitCalculator } from "./brand-planners-2026-12.mjs";
 import { FLOOR_COST_RATES, floorCostRange } from "../assets/floor-cost-rates.js";
 import { basementEpoxyFloorCost, epoxyFloorProsAndCons, howToEpoxyGarageFloor, polyasparticVsEpoxy } from "./floor-guides-2026-11.mjs";
 import { flakeCalculatorContent, floorThicknessCalculator, floorThicknessContent, floorSystemsLastmod } from "./floor-systems-2026-11.mjs";
@@ -35,6 +36,7 @@ export const site = {
         { label: "Deep Pour", slug: "deep-pour-epoxy-calculator" },
         { label: "Cost", slug: "epoxy-cost-calculator" },
         { label: "Converter", slug: "epoxy-unit-converter" },
+        { label: "Brand kits", slug: "epoxy-resin-calculators-by-brand" },
         { label: "Guides", slug: "guides" }
       ]
     }
@@ -51,6 +53,8 @@ export const site = {
     { label: "Calculators", slug: "epoxy-calculator" },
     { label: "Guides", slug: "guides" },
     { label: "Methodology", slug: "methodology" },
+    { label: "Sources", slug: "epoxy-planning-data" },
+    { label: "Embed", slug: "embed-epoxy-calculator" },
     { label: "About", slug: "about" },
     { label: "Authors", slug: "authors" },
     { label: "FAQ", slug: "faq" },
@@ -316,6 +320,11 @@ const floorCostContent = {
           title: "Need gallons instead of dollars?",
           text: "The floor coverage calculator turns square feet, coats, and your kit's coverage rate into gallons and kits to buy.",
           slug: "epoxy-floor-coverage-calculator"
+        },
+        {
+          title: "Cite these ranges",
+          text: "The planning data sheet repeats this October 3, 2026 compilation with the source links and dates.",
+          slug: "epoxy-planning-data"
         }
       ]
     }
@@ -754,6 +763,8 @@ const basePages = [
       "how-much-epoxy-per-square-foot",
       "how-much-does-a-gallon-of-epoxy-cover",
       "table-top-epoxy-calculator",
+      "west-system-105-kit-calculator",
+      "system-three-epoxy-kit-calculator",
       "bar-top-epoxy-calculator",
       "countertop-epoxy-calculator",
       "garage-floor-epoxy-calculator",
@@ -932,11 +943,15 @@ const basePages = [
     resultEyebrow: "Coverage recommendation",
     nextStepLinks: [
       { label: "Compare TotalBoat TableTop kits", slug: "totalboat-epoxy-kit-calculator" },
+      { label: "WEST SYSTEM 105 kits", slug: "west-system-105-kit-calculator" },
+      { label: "System Three coverage", slug: "system-three-epoxy-kit-calculator" },
       { label: "Compare resin types", slug: "deep-pour-vs-table-top-epoxy" }
     ],
     lastmod: "2026-11-16"
   }),
   calculatorPage(totalBoatEpoxyKitCalculator),
+  calculatorPage(westSystemKitCalculator),
+  calculatorPage(systemThreeKitCalculator),
   calculatorPage({
     slug: "bar-top-epoxy-calculator",
     title: "Bar Top Epoxy Calculator: Coverage, Edges & Resin",
@@ -1075,7 +1090,9 @@ const basePages = [
       "epoxy-floor-pros-and-cons",
       "basement-epoxy-floor-cost",
       "epoxy-floor-thickness",
-      "epoxy-coverage-chart"
+      "epoxy-coverage-chart",
+      "epoxy-planning-data",
+      "embed-epoxy-calculator"
     ],
     note: "Ranges are U.S. national averages for materials and labor. Get itemized quotes before you commit.",
     compareLabel: "Low vs high estimate",
@@ -1108,7 +1125,7 @@ const basePages = [
       nextStepHeading: "Compare two or three itemized quotes",
       nextStepCopy: "Use the range to check quotes. Ask how the concrete will be prepared, how many coats go down, and what the warranty covers."
     },
-    lastmod: "2026-11-21"
+    lastmod: "2026-12-03"
   }),
   calculatorPage(epoxyFlooringCostCalculator),
   calculatorPage({
@@ -1886,6 +1903,8 @@ const basePages = [
     lastmod: "2026-10-03"
   },
   ...firstBatchPages,
+  guidePage(epoxyPlanningData),
+  guidePage(embedCalculatorGuide),
   infoPage({
     slug: "methodology",
     title: "Epoxy Calculator Methodology",
@@ -2320,6 +2339,11 @@ const guideHubGroups = [
       "epoxy-kit-size-guide",
       epoxyResinCalculatorsByBrand.slug
     ]
+  },
+  {
+    title: "Sources and embeds",
+    body: "Dated figures for citation, and a calculator you can place on another site.",
+    slugs: ["epoxy-planning-data", "embed-epoxy-calculator"]
   },
   {
     title: "River tables and deep pours",

@@ -103,7 +103,10 @@ export const totalBoatEpoxyKitCalculator = {
   ],
   bullets: [], howTo: [], mistakes: [], checklist: [], generalFaq: [],
   faq: [{ q: "Why are the least-leftover and fewest-kits options sometimes the same?", a: "Both objectives can choose the same combination when the smallest purchase volume is available in the fewest packages. If there is a tie on leftover volume, the calculator shows the combination with fewer kits." }],
-  related: ["epoxy-resin-calculators-by-brand", "table-top-epoxy-calculator", "epoxy-kit-size-guide"],
-  nextStepLinks: [{ label: "See other brand calculators", slug: "epoxy-resin-calculators-by-brand" }],
+  related: ["epoxy-resin-calculators-by-brand", "west-system-105-kit-calculator", "system-three-epoxy-kit-calculator", "table-top-epoxy-calculator", "epoxy-kit-size-guide"],
+  nextStepLinks: [
+    { label: "See other brand calculators", slug: "epoxy-resin-calculators-by-brand" },
+    { label: "WEST SYSTEM 105 kits", slug: "west-system-105-kit-calculator" }
+  ],
   lastmod: "2026-11-16"
 };

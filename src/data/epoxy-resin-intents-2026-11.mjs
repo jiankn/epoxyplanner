@@ -65,6 +65,19 @@ export const epoxyResinCalculatorsByBrand = {
       }
     },
     {
+      title: "WEST SYSTEM 105 and System Three coating charts",
+      body: "Two more published charts now have their own planners. WEST SYSTEM lists Group A, B, and C mixed quantities and coverage ranges. System Three lists seal, build, and fiberglass coverage in square feet per mixed gallon, and does not list retail kit sizes in that chart. Both planners keep the raw quantity separate from a waste allowance you enter. The technical data sheet still wins.",
+      links: [
+        { label: "WEST SYSTEM coating-quantity table", url: "https://www.westsystem.com/us/instruction/epoxy-basics/coating-quantity/", note: "retrieved December 3, 2026 (Asia/Shanghai)" },
+        { label: "System Three: How much epoxy do I need?", url: "https://support.systemthree.com/hc/en-us/articles/360007204093-How-much-epoxy-do-I-need-for-my-project", note: "retrieved December 3, 2026 (Asia/Shanghai)" }
+      ],
+      cards: [
+        { title: "WEST SYSTEM 105 kit planner", text: "Turn a coating schedule into Group A, B, and C packages.", slug: "west-system-105-kit-calculator" },
+        { title: "System Three coverage planner", text: "Seal, build, and fiberglass rates in mixed gallons.", slug: "system-three-epoxy-kit-calculator" },
+        { title: "Dated source sheet", text: "Floor-cost ranges, package yields, and the retrieval dates in one place.", slug: "epoxy-planning-data" }
+      ]
+    },
+    {
       title: "Check your dimensions against the manufacturer's calculator",
       body: "Compare the volume without allowances first. Check whether the manufacturer's tool already includes a margin, and use the product label to identify what is included in the kit.",
       links: [
@@ -83,6 +96,6 @@ export const epoxyResinCalculatorsByBrand = {
   ],
   generalFaq: [],
   related: ["epoxy-calculator", "table-top-epoxy-calculator", "deep-pour-epoxy-calculator", "epoxy-kit-size-guide"],
-  lastmod: "2026-11-17",
-  reviewedOn: "2026-11-17"
+  lastmod: "2026-12-03",
+  reviewedOn: "2026-12-03"
 };

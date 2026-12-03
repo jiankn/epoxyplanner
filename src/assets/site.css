@@ -2167,6 +2167,20 @@ body[data-cookie-modal="open"] {
   font-weight: 600;
 }
 
+.embed-preview {
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.embed-preview iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
 .embed-promo__code textarea {
   width: 100%;
   font-family: "IBM Plex Mono", monospace;

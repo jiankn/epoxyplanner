@@ -2,6 +2,14 @@ import { FLOOR_BUDGET_EXAMPLE, FLOOR_COST_RATES, FLOOR_PRO_MINIMUM, floorCostRan
 import { plannerText } from "./planner-text.js";
 import { planTotalBoatKits, TOTALBOAT_TABLETOP_KITS } from "./totalboat-tabletop-kits.js";
 import { POUR_PRODUCTS } from "./pour-products.js";
+import {
+  describePackages,
+  estimateSystemThree,
+  estimateWest,
+  formatQuantity,
+  formatRange,
+  SYSTEM_THREE_SOFTWOOD_NOTE
+} from "./brand-coverage.js";
 
 const CUBIC_INCHES_PER_GALLON = 231;
 const CUBIC_INCHES_PER_LITER = 1000 / 2.54 ** 3;
@@ -1255,6 +1263,7 @@ const NUMERIC_FIELDS = new Set([
   "resinMl", "resinPrice", "supplies", "packaging", "laborHours", "hourlyRate", "overhead", "failurePct",
   "feePct", "fixedFee", "marginPct", "otherCost", "flakeRate", "packageLb", "packagePrice", "wetFilm", "solidsPct",
   "kitsOnHand", "availableKitSize", "kitCoverageRate", "coatingQuote", "prepQuote", "jobMinimum", "floorArea",
+  "saturationCoats", "buildupCoats", "sealCoats", "buildCoats", "wetCoats", "fillCoats",
   "moldCapacity2", "moldCapacity3", "moldCount2", "moldCount3", ...Object.keys(COUNTERTOP_DIMENSIONS)
 ]);
 
@@ -2121,6 +2130,130 @@ function computeCoverageFromKits(data) {
   };
 }
 
+function wholeCount(data, name) {
+  const raw = data[name];
+  const label = data.fieldLabels?.[name] || name;
+  if (raw === "" || raw == null) throw new Error(`Enter a value for ${label}.`);
+  const number = Number(raw);
+  if (!Number.isSafeInteger(number) || number < 0 || number > 100) {
+    throw new Error(`Enter a whole number from 0 to 100 for ${label}.`);
+  }
+  return number;
+}
+
+function brandArea(data) {
+  const areaInches = coatingArea(data);
+  return {
+    areaSqFt: areaInches / 144,
+    areaSqM: areaInches * CM_PER_INCH ** 2 / 10000,
+    useSquareMeters: data.dimensionMode !== "dimensions" && data.areaUnit === "sqm"
+  };
+}
+
+function wasteLine(waste, added, unit) {
+  return formatQuantity(added, unit) === formatQuantity(0, unit)
+    ? `Waste allowance: ${NUMBER_FORMAT.format(waste)}%. Nothing is added to the raw quantity.`
+    : `Waste allowance: ${NUMBER_FORMAT.format(waste)}%. Added to the larger raw quantity: ${formatQuantity(added, unit)}.`;
+}
+
+function packageRows(estimate) {
+  const { plans, kits, unit, planMore } = estimate;
+  const same = plans.leastLeftover.counts.every((count, index) => count === plans.fewestKits.counts[index]);
+  const row = (goal, plan) => {
+    const described = describePackages(plan, kits, unit);
+    const extra = plan.units / estimate.unitScale - planMore;
+    const extraText = formatQuantity(extra, unit) === formatQuantity(0, unit)
+      ? "Meets the planning quantity"
+      : `${formatQuantity(extra, unit)} above the planning quantity`;
+    return [goal, described.label, described.yieldText, extraText];
+  };
+  return same
+    ? [row("Least extra and fewest packages", plans.leastLeftover)]
+    : [row("Least extra mixed material", plans.leastLeftover), row("Fewest packages", plans.fewestKits)];
+}
+
+function computeWestKits(data) {
+  const area = brandArea(data);
+  const mode = data.westMode || "table";
+  const estimate = estimateWest({
+    mode,
+    familyId: data.hardenerFamily || "205-206",
+    ...area,
+    useSquareMeters: mode === "table" && area.useSquareMeters,
+    saturationCoats: mode === "table" ? wholeCount(data, "saturationCoats") : 0,
+    buildupCoats: mode === "table" ? wholeCount(data, "buildupCoats") : 0,
+    wastePct: toNumber(data.wastePct)
+  });
+  const waste = toNumber(data.wastePct);
+  const raw = formatRange(estimate.rawMore, estimate.rawLess, estimate.unit);
+  const family = data.hardenerFamily === "207-209" ? "207 or 209" : "205 or 206";
+  return {
+    primary: formatQuantity(estimate.planMore, estimate.unit),
+    secondary: estimate.ranged
+      ? `Planning quantity uses the low end of the published 105-B coverage range, which calls for more epoxy, after your ${NUMBER_FORMAT.format(waste)}% waste allowance. The high end of that range is ${formatQuantity(estimate.planLess, estimate.unit)} after the same allowance.`
+      : `Published rate after your ${NUMBER_FORMAT.format(waste)}% waste allowance. The allowance is yours; it is not a WEST SYSTEM figure.`,
+    rawText: `${raw} before waste allowance`,
+    stickyCost: "",
+    detailRows: packageRows(estimate),
+    detailNote: "Package yields are the mixed quantity of resin plus hardener on the coating-quantity table. Your waste allowance is applied to the raw quantity before packages are chosen. The technical data sheet and the instructions packed with the resin and hardener win over this planner.",
+    product: {
+      heading: "WEST SYSTEM instructions win",
+      copy: "Confirm the resin, hardener, batch size, and coat schedule on the current WEST SYSTEM instructions before you mix. This planner does not replace that data sheet."
+    },
+    breakdown: [
+      estimate.rateNote,
+      `Hardener group ${family}.`,
+      ...(estimate.coverageChecks || []),
+      `Raw quantity ${raw}. ${wasteLine(waste, estimate.planMore - estimate.rawMore, estimate.unit)}`
+    ]
+  };
+}
+
+function computeSystemThreeKits(data) {
+  const { areaSqFt, useSquareMeters, areaSqM } = brandArea(data);
+  const cloth = data.cloth || "none";
+  const metricEntry = data.unit === "metric" || useSquareMeters;
+  const estimate = estimateSystemThree({
+    areaSqFt,
+    surface: data.s3Surface || "softwood",
+    sealCoats: wholeCount(data, "sealCoats"),
+    buildCoats: wholeCount(data, "buildCoats"),
+    cloth,
+    wetCoats: cloth === "none" ? 0 : wholeCount(data, "wetCoats"),
+    fillCoats: cloth === "none" ? 0 : wholeCount(data, "fillCoats"),
+    wastePct: toNumber(data.wastePct)
+  });
+  const waste = toNumber(data.wastePct);
+  const raw = formatRange(estimate.rawMore, estimate.rawLess, "gal");
+  const surfaceLabel = { softwood: "Softwood", hardwood: "Hardwood", vertical: "Vertical surface" }[data.s3Surface] || "Softwood";
+  return {
+    primary: formatQuantity(estimate.planMore, "gal"),
+    secondary: estimate.ranged
+      ? `Planning quantity uses the low end of each published coverage range, which calls for more epoxy, after your ${NUMBER_FORMAT.format(waste)}% waste allowance. The high end of those ranges is ${formatQuantity(estimate.planLess, "gal")} after the same allowance. ${formatQuantity(estimate.planMore * 4, "qt")} is the same planning quantity in US quarts, a unit conversion on this site.`
+      : `Published coverage after your ${NUMBER_FORMAT.format(waste)}% waste allowance. ${formatQuantity(estimate.planMore * 4, "qt")} is the same quantity in US quarts. The chart does not list retail kit sizes.`,
+    rawText: `${raw} before waste allowance`,
+    stickyCost: "",
+    detailRows: estimate.steps.map((item) => [
+      item.name,
+      item.rate,
+      `${formatRange(item.more, item.less, "gal")} before waste allowance`,
+      formatRange(item.more * (1 + waste / 100), item.less * (1 + waste / 100), "gal")
+    ]),
+    detailNote: "Rates are mixed resin plus hardener, in square feet per gallon, from System Three's usage chart. Divide the planning gallons by the mixed yield printed on the kit you buy. The technical data sheet wins over this planner.",
+    product: {
+      heading: "System Three instructions win",
+      copy: `These rates are published for ${estimate.products}. Use the technical data sheet for the exact product you buy before you treat this as an order.`
+    },
+    breakdown: [
+      `${surfaceLabel}. ${metricEntry ? `${NUMBER_FORMAT.format(areaSqM)} m² is ${NUMBER_FORMAT.format(areaSqFt)} ft² using 1 ft = 0.3048 m. The chart publishes square feet per gallon.` : `${NUMBER_FORMAT.format(areaSqFt)} ft².`}`,
+      `Chart products: ${estimate.products}.`,
+      estimate.softwoodSeal ? SYSTEM_THREE_SOFTWOOD_NOTE : "",
+      `Raw quantity ${raw}. ${wasteLine(waste, estimate.planMore - estimate.rawMore, "gal")}`,
+      "System Three's chart gives coverage per mixed gallon. It does not publish the retail kit sizes used here, so this planner stops at mixed volume."
+    ].filter(Boolean)
+  };
+}
+
 function computeTotalBoatKits(data) {
   const coating = computeCoating({ ...data, coverageMethod: "thickness", coats: 1 });
   const gallons = gallonsFromCubicInches(cubicInchesFromLiters(coating.recommendedLiters));
@@ -2586,6 +2719,8 @@ const COMPUTERS = {
   "floor-cost": computeFloorCost,
   "floor-budget": computeFloorBudget,
   "totalboat-kits": computeTotalBoatKits,
+  "west-kits": computeWestKits,
+  "system-three-kits": computeSystemThreeKits,
   flake: computeFlake,
   "film-thickness": computeFilmThickness,
   general: computeGeneral,
@@ -2619,7 +2754,8 @@ function updateConditionalGroups(form) {
   form.querySelectorAll("[data-visible-if]").forEach((group) => {
     const scope = group.closest("[data-budget-zone]") || form;
     const value = scope.querySelector(`[name="${group.dataset.visibleIf}"]`)?.value;
-    group.classList.toggle("is-hidden", value !== group.dataset.visibleValue);
+    const allowed = (group.dataset.visibleValue || "").split(",");
+    group.classList.toggle("is-hidden", !allowed.includes(value));
   });
   const shape = form.querySelector('[name="shape"]')?.value;
   const rectangleGroup = form.querySelector('[data-group="rectangle"]');

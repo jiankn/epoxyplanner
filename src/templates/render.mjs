@@ -116,6 +116,49 @@ const FORM_TEMPLATES = {
       <p class="field-note">The price comparison uses the sizes with a price entered.</p>
     </details>
   `,
+  "west-kits": ({ page }) => `
+    ${coatingAreaFields(page)}
+    ${selectField("Estimate from", "westMode", [
+      ["table", "Saturation and buildup table"],
+      ["sealer", "Sealer, 40 ft² per lb"],
+      ["flow", "Flow coat, 0.75 lb per ft²"]
+    ])}
+    ${shapeSelect("Hardener group", "hardenerFamily", [
+      ["205-206", "205 or 206"],
+      ["207-209", "207 or 209"]
+    ])}
+    <div class="field-grid field-grid--two" data-visible-if="westMode" data-visible-value="table">
+      ${numberField("Saturation coats, porous", "saturationCoats", "1", "1")}
+      ${numberField("Buildup coats, non-porous", "buildupCoats", "0", "1")}
+    </div>
+    ${numberField("Your waste allowance (%)", "wastePct", "0", "0.1")}
+    <p class="field-note">Waste is your planning allowance. It is not a figure from the WEST SYSTEM table. Raw quantity is shown separately.</p>
+  `,
+  "system-three-kits": ({ page }) => `
+    ${coatingAreaFields(page)}
+    ${selectField("Surface", "s3Surface", [
+      ["softwood", "Softwood"],
+      ["hardwood", "Hardwood"],
+      ["vertical", "Vertical surface"]
+    ])}
+    <div class="field-grid field-grid--two">
+      ${numberField("Seal coats", "sealCoats", "1", "1")}
+      ${numberField("Build coats", "buildCoats", "0", "1")}
+    </div>
+    ${selectField("Fiberglass", "cloth", [
+      ["none", "No fiberglass"],
+      ["4", "4 oz cloth"],
+      ["6", "6 oz cloth"],
+      ["10", "10 oz cloth"],
+      ["24", "24 oz biaxial tape"]
+    ])}
+    <div class="field-grid field-grid--two is-hidden" data-visible-if="cloth" data-visible-value="4,6,10,24">
+      ${numberField("Wet-out coats", "wetCoats", "1", "1")}
+      ${numberField("Fill coats", "fillCoats", "0", "1")}
+    </div>
+    ${numberField("Your waste allowance (%)", "wastePct", "0", "0.1")}
+    <p class="field-note">Waste is your planning allowance. It is not a figure from the System Three chart. Raw gallons are shown separately.</p>
+  `,
   surface: ({ page }) => `
     <div class="field-grid field-grid--four">
       ${unitToggle(page)}
@@ -454,6 +497,20 @@ function localizeFormMarkup(markup, page) {
   return localized;
 }
 
+function selectField(label, name, options, defaultValue = options[0]?.[0]) {
+  const opts = options
+    .map(([value, text]) => `<option value="${escapeHtml(value)}"${value === defaultValue ? " selected" : ""}>${escapeHtml(text)}</option>`)
+    .join("");
+  return `
+    <label class="field">
+      <span>${escapeHtml(label)}</span>
+      <select class="custom-select" name="${escapeHtml(name)}">
+        ${opts}
+      </select>
+    </label>
+  `;
+}
+
 function shapeSelect(label, name, options, defaultValue = options[0]?.[0]) {
   if (options.length <= 3) {
     const buttons = options
@@ -663,7 +720,7 @@ function pricingForm(page) {
 
 function productFields(page) {
   const type = page.calculatorType;
-  if (page.compactEstimate || ["floor-cost", "floor-budget", "totalboat-kits", "converter", "pricing", "flake", "film-thickness"].includes(type)) return "";
+  if (page.compactEstimate || ["floor-cost", "floor-budget", "totalboat-kits", "west-kits", "system-three-kits", "converter", "pricing", "flake", "film-thickness"].includes(type)) return "";
   const t = (key) => plannerText(page.locale, key);
   const mixing = type !== "cost";
   const pouring = type === "river" || type === "deep-pour";
@@ -1173,9 +1230,37 @@ export const EMBEDS = [
 export function embedSnippet(embed, site) {
   const src = `${site.origin}/${embed.slug}/`;
   const pageUrl = `${site.origin}/${embed.pageSlug}/`;
+  const methodUrl = `${site.origin}/methodology/`;
   return `<iframe src="${src}" title="${embed.title}" width="100%" height="${embed.height}" style="border:0;max-width:720px;display:block;" loading="lazy" data-epoxyplanner-embed></iframe>
-<p style="font-size:14px;margin:6px 0 0;">${embed.title} by <a href="${pageUrl}" rel="nofollow">EpoxyPlanner</a></p>
+<p style="font-size:14px;margin:6px 0 0;">${embed.title} by <a href="${pageUrl}">EpoxyPlanner</a>. <a href="${methodUrl}">Methodology</a>. The technical data sheet and manufacturer instructions win over this estimate.</p>
 <script>window.addEventListener("message",function(e){if(e.origin!=="${site.origin}"||!e.data||!e.data.epoxyplannerHeight)return;document.querySelectorAll("iframe[data-epoxyplanner-embed]").forEach(function(f){if(f.contentWindow===e.source)f.style.height=e.data.epoxyplannerHeight+"px";});});</script>`;
+}
+
+function renderEmbedGuide(page, site) {
+  if (!page.embedWidget || (page.locale && page.locale !== "en")) return "";
+  const embed = EMBEDS.find((item) => item.pageSlug === page.embedWidget);
+  if (!embed) return "";
+  return `
+    <section class="section embed-promo" id="embed-code">
+      <div class="section-heading">
+        <p class="eyebrow">Copy and paste</p>
+        <h2>Embed code</h2>
+      </div>
+      <p>Paste this into a page that accepts HTML. The calculator link, the methodology link, and the manufacturer-instructions line are part of the snippet. Inside the frame, the same links stay visible on a third-party site.</p>
+      <label class="field embed-promo__code">
+        <span>Embed code</span>
+        <textarea readonly rows="8" data-embed-code>${escapeHtml(embedSnippet(embed, site))}</textarea>
+      </label>
+      <div class="button-row">
+        <button class="button" type="button" data-copy-embed>Copy embed code</button>
+        <a class="button button--ghost" href="/${embed.slug}/" target="_blank" rel="noopener">Open the widget</a>
+      </div>
+      <h3>Preview</h3>
+      <div class="embed-preview">
+        <iframe src="/${embed.slug}/" title="${escapeHtml(embed.title)} preview" width="100%" height="${embed.height}" style="border:0;" loading="lazy"></iframe>
+      </div>
+    </section>
+  `;
 }
 
 function renderEmbedPromo(page, site) {
@@ -1187,7 +1272,7 @@ function renderEmbedPromo(page, site) {
         <p class="eyebrow">Free Widget</p>
         <h2>Add this calculator to your website</h2>
       </div>
-      <p>Contractors, flooring blogs, and home improvement sites can embed this cost calculator for free. Paste the code into any page that accepts HTML. It updates automatically when we revise the price ranges, and it carries no ads.</p>
+      <p>Contractors, flooring blogs, and home improvement sites can embed this cost calculator for free. Paste the code into any page that accepts HTML. The widget links back to this calculator and to the methodology page, and it says that the manufacturer's instructions win. <a href="/embed-epoxy-calculator/">Read the embed guide</a> for allowed use and a preview.</p>
       <label class="field embed-promo__code">
         <span>Embed code</span>
         <textarea readonly rows="6" data-embed-code>${escapeHtml(embedSnippet(embed, site))}</textarea>
@@ -1227,6 +1312,7 @@ export function renderEmbedPage(embed, context) {
       <div class="calculator-shell">
         <div class="calculator-panel">
           <h1 class="embed-title">${escapeHtml(embed.title)}</h1>
+          <p class="embed-credit">The technical data sheet and manufacturer instructions win over this estimate. <a href="${escapeHtml(pageUrl)}" target="_blank" rel="noopener">Epoxy garage floor cost calculator</a> · <a href="${escapeHtml(`${site.origin}/methodology/`)}" target="_blank" rel="noopener">Methodology</a></p>
           <form class="calculator-root" data-calculator-type="${escapeHtml(page.calculatorType)}" data-locale="en" data-number-locale="en-US" data-currency="USD" data-price-unit="gallon" novalidate>
             ${formMarkup}
             <p class="form-error" role="alert" aria-live="polite" data-form-error></p>
@@ -1252,7 +1338,7 @@ export function renderEmbedPage(embed, context) {
           </div>
         </div>
       </div>
-      <p class="embed-credit">${escapeHtml(page.note || "")} <a href="${escapeHtml(pageUrl)}" target="_blank" rel="noopener">Full calculator, sources</a>, <a href="${escapeHtml(`${site.origin}/`)}" target="_blank" rel="noopener">and methodology at EpoxyPlanner →</a></p>
+      <p class="embed-credit">${escapeHtml(page.note || "")} <a href="${escapeHtml(pageUrl)}" target="_blank" rel="noopener">Full calculator and sources</a> · <a href="${escapeHtml(`${site.origin}/methodology/`)}" target="_blank" rel="noopener">Methodology</a>. The technical data sheet and manufacturer instructions win over this estimate.</p>
     </main>
     <script type="module" src="/assets/calculator.js"></script>
     <script>
@@ -1315,6 +1401,7 @@ function renderPageBody(page, context) {
         </div>
       </section>
       ${renderGuideSections(page.sections, page, pageMap)}
+      ${renderEmbedGuide(page, site)}
       ${renderFaqs(page.faq, page)}
       ${renderRelated(page, pageMap)}
     `;

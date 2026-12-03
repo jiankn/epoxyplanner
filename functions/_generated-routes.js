@@ -13,6 +13,7 @@ export const HTML_ROUTES = new Set([
   "/de/epoxidharz-verbrauch-pro-m2/",
   "/deep-pour-epoxy-calculator/",
   "/deep-pour-vs-table-top-epoxy/",
+  "/embed-epoxy-calculator/",
   "/embed/garage-floor-cost/",
   "/epoxy-bar-top-cost/",
   "/epoxy-calculator/",
@@ -29,6 +30,7 @@ export const HTML_ROUTES = new Set([
   "/epoxy-kit-size-guide/",
   "/epoxy-mix-ratio-by-volume-vs-weight/",
   "/epoxy-mixing-ratio-guide/",
+  "/epoxy-planning-data/",
   "/epoxy-pour-depth-guide/",
   "/epoxy-resin-calculators-by-brand/",
   "/epoxy-seal-coat-calculator/",
@@ -73,10 +75,12 @@ export const HTML_ROUTES = new Set([
   "/river-table-epoxy-cost/",
   "/seal-coat-vs-flood-coat/",
   "/sphere-resin-calculator/",
+  "/system-three-epoxy-kit-calculator/",
   "/table-top-epoxy-calculator/",
   "/terms/",
   "/totalboat-epoxy-kit-calculator/",
-  "/void-fill-epoxy-calculator/"
+  "/void-fill-epoxy-calculator/",
+  "/west-system-105-kit-calculator/"
 ]);
 
 export const REDIRECTS = new Map([

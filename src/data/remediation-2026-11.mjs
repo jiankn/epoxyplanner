@@ -239,10 +239,20 @@ export function applyReviewImprovements(page) {
     }]
   };
   if (page.slug === "methodology") changes = {
+    lastmod: "2026-12-03",
     sections: [...page.sections, {
       title: "Calculation changes, 17 November 2026",
       body: "The river and deep-pour planners build a layer schedule from the user-entered depth and optional volume cap. A uniform footprint is assumed. Each layer's cavity volume is divided by the maximum mixed batch size and rounded up independently. The project summary adds those layer counts. Kit options round the purchase quantity, including allowances, up to whole packages.",
       points: ["Each published kit size is tied to its precise product and manufacturer source. Choosing it changes the purchasing table. Enter separately confirmed casting limits and A/B ratio.", "Countertop models sum non-overlapping areas, subtract the opening and add the chosen vertical faces. Mold batches sum measured capacity × count for each size.", "Translated labels retain the same internal inputs. Product inputs, unit conversions, examples and old-link presets are checked across the supported languages."]
+    }, {
+      title: "Manufacturer coverage tables, 3 December 2026",
+      body: "The WEST SYSTEM 105 planner and the System Three planner turn a coating schedule into a purchase quantity from the manufacturers' published tables. Raw quantity stays separate from the waste allowance you type. The planning data page collects those tables, the October 3, 2026 floor-cost compilation, and the TotalBoat and EcoPoxy yields already used on this site. The technical data sheet and the instructions for the product you buy win over every planner here.",
+      cards: [
+        { title: "WEST SYSTEM 105 kit planner", text: "Group A, B, and C coverage from the coating-quantity table.", slug: "west-system-105-kit-calculator" },
+        { title: "System Three coverage planner", text: "Seal, build, and fiberglass coverage in mixed gallons.", slug: "system-three-epoxy-kit-calculator" },
+        { title: "Epoxy planning data", text: "Dated floor-cost ranges and manufacturer yields for citation.", slug: "epoxy-planning-data" },
+        { title: "Embed the floor calculator", text: "Copy the garage floor cost widget, with attribution and the methodology link.", slug: "embed-epoxy-calculator" }
+      ]
     }]
   };
   const floorSource = localFloorExample[page.slug];

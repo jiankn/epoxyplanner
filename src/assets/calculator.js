@@ -1423,6 +1423,18 @@ function computeGeneral(data) {
     requirePositive([diameter, depthInches], text.t("errDiameterDepth"));
     rawCubicInches = volumeFromRound(diameter, depthInches);
     shapeCopy = text.t("shapeRound");
+  } else if (shape === "sphere") {
+    const diameter = toInches(toNumber(data.diameterSphere), unit);
+    depthInches = diameter;
+    requirePositive([diameter], text.t("errDiameter"));
+    rawCubicInches = volumeFromSphere(diameter);
+    shapeCopy = "sphere";
+  } else if (shape === "cube") {
+    const side = toInches(toNumber(data.sideLength), unit);
+    depthInches = side;
+    requirePositive([side], text.t("errSideLength"));
+    rawCubicInches = side ** 3;
+    shapeCopy = "cube";
   } else {
     const length = toInches(toNumber(data.length), unit);
     const width = toInches(toNumber(data.width), unit);
@@ -2622,13 +2634,11 @@ function updateConditionalGroups(form) {
     group.classList.toggle("is-hidden", value !== group.dataset.visibleValue);
   });
   const shape = form.querySelector('[name="shape"]')?.value;
-  const rectangleGroup = form.querySelector('[data-group="rectangle"]');
-  const roundGroup = form.querySelector('[data-group="round"]');
-
-  if (rectangleGroup && roundGroup) {
-    const showRound = shape === "round";
-    rectangleGroup.classList.toggle("is-hidden", showRound);
-    roundGroup.classList.toggle("is-hidden", !showRound);
+  const shapeGroups = form.querySelectorAll("[data-group]");
+  if (shape && shapeGroups.length) {
+    shapeGroups.forEach((group) => {
+      group.classList.toggle("is-hidden", group.dataset.group !== shape);
+    });
   }
 
   const riverMode = form.querySelector('[name="riverMode"]')?.value;

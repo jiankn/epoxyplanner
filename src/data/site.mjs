@@ -10,9 +10,15 @@ import { flakeCalculatorContent, floorThicknessCalculator, floorThicknessContent
 import {
   applyMultilingualAlternates,
   createLanguageMarketCards,
+  createMultilingualRedirectPresets,
   createMultilingualRedirects,
   createMultilingualWave1Pages
 } from "./multilingual-wave-1.mjs";
+import {
+  applyDecember2026Consolidation,
+  consolidationRedirectPresets,
+  consolidationRedirects
+} from "./remediation-2026-12.mjs";
 
 const siteOrigin = process.env.SITE_ORIGIN || "https://epoxyplanner.com";
 const contactEmail = process.env.CONTACT_EMAIL || "hello@epoxyplanner.com";
@@ -41,11 +47,9 @@ export const site = {
   ],
   languageNav: [
     { label: "English", shortLabel: "EN", hreflang: "en", slug: "", flag: "🇺🇸" },
-    { label: "Deutsch", shortLabel: "DE", hreflang: "de", slug: "de", flag: "🇩🇪" },
-    { label: "Français", shortLabel: "FR", hreflang: "fr", slug: "fr", flag: "🇫🇷" },
-    { label: "Português BR", shortLabel: "PT-BR", hreflang: "pt-BR", slug: "pt-br", flag: "🇧🇷" },
-    { label: "Español", shortLabel: "ES", hreflang: "es", slug: "es", flag: "🇪🇸" },
-    { label: "Italiano", shortLabel: "IT", hreflang: "it", slug: "it", flag: "🇮🇹" }
+    { label: "Português BR", shortLabel: "PT-BR", hreflang: "pt-BR", slug: "pt-br/consumo-resina-epoxi-por-m2", flag: "🇧🇷" },
+    { label: "Español", shortLabel: "ES", hreflang: "es", slug: "es/consumo-resina-epoxi-por-m2", flag: "🇪🇸" },
+    { label: "Français", shortLabel: "FR", hreflang: "fr", slug: "fr/quantite-resine-epoxy-par-m2", flag: "🇫🇷" }
   ],
   footerNav: [
     { label: "Calculators", slug: "epoxy-calculator" },
@@ -104,8 +108,8 @@ function calculatorPage({
   lastmod = "2026-04-04",
   indexable = true,
   includeInSitemap = true,
-  generalFaq: pageGeneralFaq = generalFaq,
-  checklist = scenarioChecklist,
+  generalFaq: pageGeneralFaq = [],
+  checklist = [],
   ...metadata
 }) {
   return {
@@ -154,7 +158,7 @@ function guidePage({
   lastmod = "2026-04-04",
   indexable = true,
   includeInSitemap = true,
-  generalFaq: pageGeneralFaq = generalFaq,
+  generalFaq: pageGeneralFaq = [],
   ...metadata
 }) {
   return {
@@ -1628,7 +1632,7 @@ const basePages = [
       calculatorType: "mix-ratio",
       resultEyebrow: "Resin and hardener amounts",
       note: "Select a volume unit for a label that gives a ratio by volume, or a weight unit for a ratio by weight. Enter the total for both parts together.",
-      nextStepLinks: [{ label: "Compare volume and weight ratios", slug: "epoxy-mix-ratio-by-volume-vs-weight" }],
+      nextStepLinks: [{ label: "Calculate project volume first", slug: "epoxy-calculator" }],
       ui: {
         calculatorHeading: "Epoxy mixing ratio calculator",
         currentRecommendation: "Resin and hardener",
@@ -2254,11 +2258,40 @@ const englishRedirects = {
   "epoxy-garage-floor-cost": "garage-floor-epoxy-calculator"
 };
 
-export const redirects = { ...englishRedirects, ...createMultilingualRedirects(), ...remediationRedirects, ...reviewRedirects };
-export const redirectPresets = { ...earlierRedirectPresets, ...reviewRedirectPresets };
+const rawRedirects = {
+  ...englishRedirects,
+  ...remediationRedirects,
+  ...reviewRedirects,
+  ...consolidationRedirects,
+  ...createMultilingualRedirects()
+};
+export const redirects = Object.fromEntries(
+  Object.entries(rawRedirects).map(([from, to]) => {
+    let target = to;
+    while (Object.hasOwn(rawRedirects, target) && rawRedirects[target] !== target) {
+      target = rawRedirects[target];
+    }
+    return [from, target];
+  })
+);
+export const redirectPresets = {
+  ...earlierRedirectPresets,
+  ...reviewRedirectPresets,
+  ...consolidationRedirectPresets,
+  ...createMultilingualRedirectPresets()
+};
 
 function resolveSlug(slug) {
   return Object.hasOwn(redirects, slug) ? redirects[slug] : slug;
+}
+
+const INLINE_SLUG_LINK = /\[([^\]]+)\]\(([a-z0-9-]+(?:\/[a-z0-9-]+)*)\)/g;
+function rewriteInlineLinks(text, currentSlug) {
+  if (typeof text !== "string" || !text.includes("](")) return text;
+  return text.replace(INLINE_SLUG_LINK, (match, label, slug) => {
+    const target = resolveSlug(slug);
+    return target === currentSlug ? label : `[${label}](${target})`;
+  });
 }
 
 function uniqueBySlug(items) {
@@ -2277,19 +2310,32 @@ function rewriteLinks(page) {
     ...(item.slug ? { slug: resolveSlug(item.slug) } : {}),
     ...(item.children ? { children: rewriteNav(item.children) } : {})
   })));
+  const fixText = (value) => rewriteInlineLinks(value, page.slug);
+  const fixList = (items) => items && items.map(fixText);
   return {
     ...page,
+    intro: fixText(page.intro),
+    answer: fixText(page.answer),
+    takeaways: fixList(page.takeaways),
+    bullets: fixList(page.bullets),
+    howTo: fixList(page.howTo),
+    mistakes: fixList(page.mistakes),
+    faq: page.faq && page.faq.map((item) => ({ ...item, a: fixText(item.a) })),
     nav: rewriteNav(page.nav),
     footerNav: rewriteNav(page.footerNav),
     related: [...new Set((page.related || []).map(resolveSlug))].filter((slug) => slug !== page.slug),
     heroActions: page.heroActions && uniqueBySlug(page.heroActions.map((action) => ({ ...action, slug: resolveSlug(action.slug) }))),
     sections:
       page.sections &&
-      page.sections.map((section) =>
-        section.cards
-          ? { ...section, cards: uniqueBySlug(section.cards.map((card) => (card.slug ? { ...card, slug: resolveSlug(card.slug) } : card))) }
-          : section
-      )
+      page.sections.map((section) => ({
+        ...section,
+        ...(section.body ? { body: fixText(section.body) } : {}),
+        ...(section.points ? { points: fixList(section.points) } : {}),
+        ...(section.table?.note ? { table: { ...section.table, note: fixText(section.table.note) } } : {}),
+        ...(section.cards
+          ? { cards: uniqueBySlug(section.cards.map((card) => (card.slug ? { ...card, slug: resolveSlug(card.slug) } : card))).filter((card) => card.slug !== page.slug) }
+          : {})
+      }))
   };
 }
 
@@ -2309,11 +2355,8 @@ const guideHubGroups = [
   },
   {
     title: "How much epoxy you need",
-    body: "Coverage rules, formulas, and allowances to check before you buy.",
+    body: "Coverage charts, formulas, allowances, and kit yields to check before you buy.",
     slugs: [
-      "how-much-epoxy-do-i-need",
-      "how-much-epoxy-per-square-foot",
-      "how-much-does-a-gallon-of-epoxy-cover",
       "epoxy-coverage-chart",
       "how-to-calculate-epoxy-pour",
       "epoxy-waste-factor-guide",
@@ -2323,25 +2366,23 @@ const guideHubGroups = [
   },
   {
     title: "River tables and deep pours",
-    body: "Measuring, choosing a resin, layer depth, and stopping leaks.",
+    body: "Measuring irregular channels, choosing a resin, layer depth, and stopping leaks.",
     slugs: [
-      "how-much-epoxy-do-i-need-for-a-river-table",
       "how-to-measure-a-river-table-for-epoxy",
       "deep-pour-vs-table-top-epoxy",
       "epoxy-pour-depth-guide",
-      "maximum-epoxy-pour-depth",
       "how-to-prevent-epoxy-leaks"
     ]
   },
   {
     title: "Mix ratios",
     body: "Splitting Part A and Part B correctly, by volume or by weight.",
-    slugs: ["epoxy-mixing-ratio-guide", "epoxy-mix-ratio-by-volume-vs-weight"]
+    slugs: ["epoxy-mixing-ratio-guide"]
   },
   {
     title: "Project costs",
-    body: "Material budgets for tables, countertops, and bar tops.",
-    slugs: ["river-table-epoxy-cost", "epoxy-countertop-cost", "epoxy-bar-top-cost", "epoxy-cost-per-square-foot"]
+    body: "Material budgets for river tables, kitchen countertops, bar tops, and square-foot projects.",
+    slugs: ["river-table-epoxy-cost", "epoxy-countertop-cost", "epoxy-cost-per-square-foot"]
   }
 ];
 
@@ -2373,7 +2414,12 @@ const preparedPages = basePages.filter((page) => !Object.hasOwn(redirects, page.
     lastmod: addition.lastmod || "2026-10-03"
   } : page);
 });
-const livePages = fillGuideHub(improvePages(preparedPages).map(applyReviewImprovements).map(rewriteLinks));
+const livePages = fillGuideHub(
+  improvePages(preparedPages)
+    .map(applyReviewImprovements)
+    .map(applyDecember2026Consolidation)
+    .map(rewriteLinks)
+);
 const liveSlugs = new Set(livePages.map((page) => page.slug));
 for (const [from, to] of Object.entries(redirects)) {
   if (!liveSlugs.has(to)) throw new Error(`Redirect target missing: /${from}/ -> /${to}/`);

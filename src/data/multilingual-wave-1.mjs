@@ -1,261 +1,74 @@
-const waveLastmod = "2026-10-03";
+const waveLastmod = "2026-12-06";
 
-export const wave1LocaleOrder = ["de", "fr", "pt-BR", "es", "it"];
+export const wave1LocaleOrder = ["pt-BR", "es", "fr"];
 
-const locales = {
-  de: {
-    code: "de",
-    prefix: "de",
-    htmlLang: "de",
-    name: "Deutsch",
-    numberLocale: "de-DE",
-    currency: "EUR",
-    priceUnit: "liter",
-    defaultUnit: "metric",
-    brandTagline: "Harzmenge, Kosten und Beschichtung planen",
-    nav: [
-      { label: "Rechner", slug: "de" },
-      { label: "Verbrauch", slug: "de/epoxidharz-verbrauch-pro-m2" },
-      { label: "Kosten", slug: "de/epoxidharz-kosten-pro-m2" },
-      { label: "Epoxidboden", slug: "de/epoxidboden-rechner" }
-    ],
-    footerNav: [
-      { label: "Deutsch", slug: "de" },
-      { label: "Verbrauch pro m²", slug: "de/epoxidharz-verbrauch-pro-m2" },
-      { label: "Kosten", slug: "de/epoxidharz-kosten-pro-m2" },
-      { label: "Epoxidboden", slug: "de/epoxidboden-rechner" },
-      { label: "Methodik", slug: "methodology" }
-    ],
-    ui: {
-      home: "Start",
-      site: "Website",
-      calculators: "Rechner",
-      guides: "Ratgeber",
-      menu: "Menü",
-      faqEyebrow: "FAQ",
-      faqHeading: "Fragen vor dem Kauf von Epoxidharz",
-      relatedHeading: "Weiter im gleichen Suchthema",
-      whyTitle: "Was der Rechner berücksichtigt",
-      howToTitle: "So misst du die Eingaben",
-      mistakesTitle: "Häufige Fehler, die Material kosten",
-      checklistTitle: "Checkliste vor dem Kauf",
-      calculatorEyebrow: "Rechner",
-      calculatorHeading: "Projekt in einem Durchgang planen",
-      fieldNote:
-        "Die Werte aktualisieren sich während der Eingabe. Nutze die Aufschlüsselung, um Rohvolumen, Reserve und Bestellmenge zu vergleichen.",
-      resultEyebrow: "Empfohlene Bestellmenge",
-      resultFallback: "Gib Maße ein, um eine bestellbare Schätzung zu erhalten.",
-      rawVolume: "Rohvolumen",
-      split: "Teil A / Teil B",
-      cost: "Geschätzte Kosten",
-      layers: "Schichtplanung",
-      whyChangedEyebrow: "Warum sich die Menge ändert",
-      whyChangedHeading: "Was die Schätzung beeinflusst",
-      breakdownFallback: "Gib Werte ein, um Rohvolumen, Reserve und Empfehlung zu sehen.",
-      compareEyebrow: "Szenarien vergleichen",
-      standard: "Standard",
-      conservative: "Konservativ",
-      productFit: "Produkttyp",
-      nextStepEyebrow: "Nächster Schritt",
-      nextStepHeading: "Ergebnis mit dem passenden Harztyp abgleichen",
-      nextStepCopy:
-        "Nutze die Schätzung zuerst für die Harzklasse. Prüfe danach Datenblatt, maximale Schichtdicke und Mischverhältnis.",
-      compareResinTypes: "Harztypen vergleichen",
-      seeMethodology: "Methodik ansehen",
-      currentRecommendation: "Aktuelle Empfehlung",
-      estimatedCost: "Kosten",
-      viewDetails: "Details ansehen",
-      languageEyebrow: "Sprachversionen",
-      formReplacements: {
-        "Unit system": "Einheiten",
-        Imperial: "US / Zoll",
-        Metric: "Metrisch",
-        Shape: "Form",
-        Rectangle: "Rechteck",
-        Round: "Rund",
-        "Waste buffer (%)": "Reserve (%)",
-        Length: "Länge",
-        Width: "Breite",
-        Depth: "Tiefe",
-        Diameter: "Durchmesser",
-        Thickness: "Schichtdicke",
-        "Price / gallon": "Preis / L",
-        Coats: "Schichten",
-        "Coverage / gallon (sq ft)": "Reichweite pro L (m²)",
-        "Quantity unit": "Mengeneinheit",
-        Gallons: "Gallonen",
-        Liters: "Liter",
-        "Quantity needed": "Benötigte Menge"
-      }
-    },
-    generalFaq: [
-      {
-        q: "Wie genau ist ein Epoxidharz-Rechner?",
-        a: "Er ist für Einkauf und Planung gedacht. Entscheidend sind Innenmaße, passende Reserve und die Frage, ob du eine Beschichtung, einen Guss oder einen Boden planst."
-      },
-      {
-        q: "Warum ist die empfohlene Menge höher als das Rohvolumen?",
-        a: "Becherreste, Kanten, Poren, kleine Undichtigkeiten und Messfehler verbrauchen Material. Das Rohvolumen ist nur der geometrische Mindestwert."
-      },
-      {
-        q: "Muss ich trotzdem das Datenblatt prüfen?",
-        a: "Ja. Maximale Schichtdicke, Topfzeit, Mischverhältnis und Verarbeitungstemperatur müssen vom konkreten Produkt kommen."
-      }
-    ],
-    checklist: [
-      "Innenmaße oder echte Beschichtungsfläche messen.",
-      "Schichtdicke und Harztyp vor dem Kauf prüfen.",
-      "Reserve für Becher, Kanten, Poren und Verluste einplanen.",
-      "Bei Böden die Herstellerangabe zur Reichweite verwenden.",
-      "Mischverhältnis und maximale Schichtdicke im Datenblatt prüfen."
-    ],
-    hub: {
-      title: "Epoxidharz Rechner: Menge in Litern berechnen",
-      h1: "Epoxidharz Rechner für Menge, Volumen und Kosten",
-      description:
-        "Kostenloser Epoxidharz-Rechner: Maße eingeben und sehen, wie viele Liter Harz du inklusive Reserve kaufen musst. Faustregel: 1 Liter pro m² und mm Schichtdicke.",
-      intro:
-        "Gib Länge, Breite und Tiefe ein: Der Rechner zeigt Rohvolumen, Kaufmenge mit Reserve, die Aufteilung in Harz und Härter und die ungefähren Kosten. Für Verbrauch pro m², Kosten pro m² und Epoxidböden gibt es eigene Rechner weiter unten."
-    }
+const coverageThicknesses = [0.5, 1, 2, 3];
+const typicalDensity = 1.1;
+
+const numberIn = (numberLocale) => (value, digits = 2) =>
+  new Intl.NumberFormat(numberLocale, { maximumFractionDigits: digits }).format(value);
+
+function kgCoverageTable(numberLocale, headers, note) {
+  const format = numberIn(numberLocale);
+  return {
+    headers,
+    rows: coverageThicknesses.map((mm) => [
+      `${format(mm, 1)} mm`,
+      `${format(1 / (typicalDensity * mm), 2)} m²`,
+      `${format(typicalDensity * mm, 2)} kg`
+    ]),
+    note
+  };
+}
+
+function thicknessCoverageTable(numberLocale, headers, note) {
+  const format = numberIn(numberLocale);
+  return {
+    headers,
+    rows: coverageThicknesses.map((mm) => [
+      `${format(mm, 1)} mm`,
+      `${format(mm, 1)} L`,
+      `${format(mm * typicalDensity, 2)} kg`,
+      `${format(1 / mm, 2)} m²`
+    ]),
+    note
+  };
+}
+
+const sikaSources = {
+  "pt-BR": {
+    label: "Sika Brasil · Sikafloor-264: consumo por demão e densidade da mistura",
+    url: "https://bra.sika.com/pt/construcao/pisos-industriais/revestimento-epoxi/pinturas-altos-solidos/sikafloor-264.html"
+  },
+  es: {
+    label: "Sika España · Sikafloor-264: hoja de datos técnicos (consumo y densidad)",
+    url: "https://esp.sika.com/content/dam/dms/es01/p/sikafloor_-264.pdf"
   },
   fr: {
-    code: "fr",
-    prefix: "fr",
-    htmlLang: "fr",
-    name: "Français",
-    numberLocale: "fr-FR",
-    currency: "EUR",
-    priceUnit: "liter",
-    defaultUnit: "metric",
-    brandTagline: "Calculer la résine, le volume et le prix",
-    nav: [
-      { label: "Calculateur", slug: "fr" },
-      { label: "m²", slug: "fr/quantite-resine-epoxy-par-m2" },
-      { label: "Prix", slug: "fr/prix-resine-epoxy-m2" },
-      { label: "Sol époxy", slug: "fr/calculateur-sol-epoxy" }
-    ],
-    footerNav: [
-      { label: "Français", slug: "fr" },
-      { label: "Quantité par m²", slug: "fr/quantite-resine-epoxy-par-m2" },
-      { label: "Prix au m²", slug: "fr/prix-resine-epoxy-m2" },
-      { label: "Sol époxy", slug: "fr/calculateur-sol-epoxy" },
-      { label: "Méthode", slug: "methodology" }
-    ],
-    ui: {
-      home: "Accueil",
-      site: "Site",
-      calculators: "Calculateurs",
-      guides: "Guides",
-      menu: "Menu",
-      faqEyebrow: "FAQ",
-      faqHeading: "Questions avant d’acheter la résine",
-      relatedHeading: "Continuer dans la même intention",
-      whyTitle: "Ce que le calculateur prend en compte",
-      howToTitle: "Comment mesurer les valeurs",
-      mistakesTitle: "Erreurs fréquentes qui faussent la quantité",
-      checklistTitle: "Vérifications avant achat",
-      calculatorEyebrow: "Calculateur",
-      calculatorHeading: "Planifier le projet en une seule estimation",
-      fieldNote:
-        "Les résultats se mettent à jour pendant la saisie. Comparez le volume brut, la marge et la quantité à acheter.",
-      resultEyebrow: "Quantité recommandée",
-      resultFallback: "Saisissez les mesures pour obtenir une estimation exploitable.",
-      rawVolume: "Volume brut",
-      split: "Partie A / Partie B",
-      cost: "Coût estimé",
-      layers: "Couches",
-      whyChangedEyebrow: "Pourquoi le résultat change",
-      whyChangedHeading: "Ce qui influence la quantité",
-      breakdownFallback: "Saisissez les valeurs pour voir volume brut, marge et recommandation.",
-      compareEyebrow: "Comparer les scénarios",
-      standard: "Standard",
-      conservative: "Prudent",
-      productFit: "Type de résine",
-      nextStepEyebrow: "Étape suivante",
-      nextStepHeading: "Comparer le résultat au bon type de résine",
-      nextStepCopy:
-        "Utilisez l’estimation pour choisir la famille de résine, puis vérifiez la fiche technique, l’épaisseur maximale et le ratio de mélange.",
-      compareResinTypes: "Comparer les résines",
-      seeMethodology: "Voir la méthode",
-      currentRecommendation: "Recommandation actuelle",
-      estimatedCost: "Coût",
-      viewDetails: "Voir le détail",
-      languageEyebrow: "Versions linguistiques",
-      formReplacements: {
-        "Unit system": "Unités",
-        Imperial: "Impérial",
-        Metric: "Métrique",
-        Shape: "Forme",
-        Rectangle: "Rectangle",
-        Round: "Rond",
-        "Waste buffer (%)": "Marge (%)",
-        Length: "Longueur",
-        Width: "Largeur",
-        Depth: "Profondeur",
-        Diameter: "Diamètre",
-        Thickness: "Épaisseur",
-        "Price / gallon": "Prix / L",
-        Coats: "Couches",
-        "Coverage / gallon (sq ft)": "Rendement par L (m²)",
-        "Quantity unit": "Unité",
-        Gallons: "Gallons",
-        Liters: "Litres",
-        "Quantity needed": "Quantité nécessaire"
-      }
-    },
-    generalFaq: [
-      {
-        q: "Ce calculateur remplace-t-il la fiche technique ?",
-        a: "Non. Il sert à estimer la quantité et le budget. La profondeur maximale, le temps de travail et le ratio doivent venir du produit choisi."
-      },
-      {
-        q: "Pourquoi ajouter une marge ?",
-        a: "La résine se perd dans les gobelets, les bords, les pores du support et les petites erreurs de mesure. Sans marge, l’achat est souvent trop court."
-      },
-      {
-        q: "Quelle unité utiliser ?",
-        a: "Pour les pages françaises, partez des centimètres, mètres carrés, litres et euros. Convertissez seulement si un fournisseur affiche une autre unité."
-      }
-    ],
-    checklist: [
-      "Mesurer les dimensions intérieures ou la surface réelle.",
-      "Définir l’épaisseur finale avant de calculer.",
-      "Ajouter une marge pour pertes, bords et absorption.",
-      "Utiliser le rendement du fabricant pour les sols.",
-      "Vérifier ratio, profondeur maximale et conditions de cure."
-    ],
-    hub: {
-      title: "Calculateur de résine époxy : quelle quantité acheter en litres",
-      h1: "Calculateur de résine époxy : quantité, volume et prix",
-      description:
-        "Calculateur gratuit : entrez les dimensions et obtenez les litres de résine époxy à acheter, marge comprise. Repère rapide : 1 litre par m² et par mm d’épaisseur.",
-      intro:
-        "Saisissez longueur, largeur et profondeur : le calculateur affiche le volume brut, la quantité à acheter avec marge, la répartition résine/durcisseur et le coût estimé. Pour la quantité au m², le prix au m² ou un sol époxy, utilisez les calculateurs dédiés plus bas."
-    }
-  },
+    label: "Sika France · Sikafloor-264 : consommation par couche et masse volumique",
+    url: "https://fra.sika.com/fr/construction/sols-coules/sols-resine-decoratifs/finition-mouchete/sikafloor-264.html"
+  }
+};
+
+const activeLocales = {
   "pt-BR": {
     code: "pt-BR",
-    prefix: "pt-br",
+    slug: "pt-br/consumo-resina-epoxi-por-m2",
     htmlLang: "pt-BR",
-    name: "Português do Brasil",
+    name: "Português (Brasil)",
     numberLocale: "pt-BR",
     currency: "BRL",
     priceUnit: "liter",
     defaultUnit: "metric",
-    brandTagline: "Calcule resina, piso epóxi e custo",
+    brandTagline: "Consumo e custo de resina epóxi em m² e litros",
     nav: [
-      { label: "Calculadora", slug: "pt-br" },
-      { label: "Quantidade", slug: "pt-br/quanta-resina-epoxi-preciso" },
-      { label: "Consumo", slug: "pt-br/consumo-resina-epoxi-por-m2" },
-      { label: "Preço", slug: "pt-br/preco-piso-epoxi-m2" },
-      { label: "Piso", slug: "pt-br/calculadora-piso-epoxi" }
+      { label: "Consumo por m²", slug: "pt-br/consumo-resina-epoxi-por-m2" },
+      { label: "English Calculators", slug: "epoxy-calculator" }
     ],
     footerNav: [
-      { label: "Português", slug: "pt-br" },
       { label: "Consumo por m²", slug: "pt-br/consumo-resina-epoxi-por-m2" },
-      { label: "Preço m²", slug: "pt-br/preco-piso-epoxi-m2" },
-      { label: "Piso epóxi", slug: "pt-br/calculadora-piso-epoxi" },
-      { label: "Metodologia", slug: "methodology" }
+      { label: "Epoxy Planner (EN)", slug: "" },
+      { label: "Metodologia (EN)", slug: "methodology" }
     ],
     ui: {
       home: "Início",
@@ -263,40 +76,51 @@ const locales = {
       calculators: "Calculadoras",
       guides: "Guias",
       menu: "Menu",
-      faqEyebrow: "FAQ",
-      faqHeading: "Perguntas antes de comprar resina",
-      relatedHeading: "Continue no mesmo tipo de busca",
-      whyTitle: "O que a calculadora considera",
-      howToTitle: "Como medir os dados",
-      mistakesTitle: "Erros comuns que fazem faltar material",
-      checklistTitle: "Checklist antes de comprar",
+      faqEyebrow: "Perguntas frequentes",
+      faqHeading: "Dúvidas comuns sobre rendimento e compra de resina epóxi",
+      relatedHeading: "Outras calculadoras em inglês (EN)",
+      whyTitle: "O que esta calculadora resolve",
+      howToTitle: "Como informar área, rendimento ou espessura",
+      mistakesTitle: "Erros que fazem faltar resina na obra",
       calculatorEyebrow: "Calculadora",
-      calculatorHeading: "Planeje o projeto em uma estimativa",
+      calculatorHeading: "Calcule litros, kg aproximados e custo por m²",
       fieldNote:
-        "Os resultados mudam conforme você digita. Compare volume bruto, sobra de segurança e quantidade para comprar.",
+        "Os valores atualizam em tempo real. Alterne entre espessura úmida (mm) e rendimento da ficha técnica (m²/L) conforme o seu produto.",
       resultEyebrow: "Quantidade recomendada",
-      resultFallback: "Digite as medidas para gerar uma estimativa de compra.",
+      resultFallback: "Informe a área e a espessura ou o rendimento para calcular.",
       rawVolume: "Volume bruto",
       split: "Parte A / Parte B",
-      cost: "Custo estimado",
-      layers: "Camadas",
-      whyChangedEyebrow: "Por que a estimativa muda",
-      whyChangedHeading: "O que mexe no número",
-      breakdownFallback: "Digite os valores para ver volume bruto, sobra e recomendação.",
+      cost: "Custo estimado do material",
+      layers: "Camadas e demãos",
+      whyChangedEyebrow: "Detalhamento do cálculo",
+      whyChangedHeading: "O que compõe a quantidade final",
+      breakdownFallback: "Preencha os campos para ver volume bruto, margem e recomendação.",
       compareEyebrow: "Comparar cenários",
       standard: "Padrão",
       conservative: "Conservador",
-      productFit: "Tipo de produto",
-      nextStepEyebrow: "Próximo passo",
-      nextStepHeading: "Compare o resultado com o tipo certo de resina",
+      productFit: "Tipo de aplicação",
+      nextStepEyebrow: "Resumo rápido",
+      nextStepHeading: "Conferiu a ficha técnica do produto?",
       nextStepCopy:
-        "Use a estimativa para escolher a classe de resina. Depois confira ficha técnica, espessura máxima e proporção de mistura.",
-      compareResinTypes: "Comparar tipos de resina",
-      seeMethodology: "Ver metodologia",
-      currentRecommendation: "Recomendação atual",
+        "Antes de comprar os kits, confirme no rótulo se a proporção A/B é por peso ou volume, a densidade da mistura (kg/L) e se o primer é comprado à parte.",
+      currentRecommendation: "Compra recomendada",
       estimatedCost: "Custo",
       viewDetails: "Ver detalhes",
-      languageEyebrow: "Versões por idioma",
+      languages: "Idiomas",
+      privacy: "Privacidade (EN)",
+      terms: "Termos (EN)",
+      privacyChoices: "Preferências de privacidade",
+      allRightsReserved: "Todos os direitos reservados.",
+      privacyModalEyebrow: "Privacidade",
+      privacyModalTitle: "Gerenciar privacidade de anúncios",
+      privacyModalIntro:
+        "Quando uma mensagem de consentimento do Google se aplica à sua região, você pode reabri-la para revisar provedores ou alterar sua escolha. Também é possível ajustar anúncios personalizados nas Configurações de anúncios do Google.",
+      privacyModalChange: "Alterar consentimento neste site",
+      privacyModalAdsSettings: "Configurações de anúncios do Google",
+      privacyModalPolicy: "Política de Privacidade (EN)",
+      privacyModalDisclosure:
+        "A disponibilidade dos controles depende da sua região e das mensagens do Google.",
+      privacyModalClose: "Fechar preferências de privacidade",
       formReplacements: {
         "Unit system": "Unidades",
         Imperial: "Imperial",
@@ -319,58 +143,115 @@ const locales = {
         "Quantity needed": "Quantidade necessária"
       }
     },
-    generalFaq: [
+    title: "Consumo de Resina Epóxi por m²: 1 kg, Litros e Custo (Calculadora)",
+    h1: "Calculadora de Consumo de Resina Epóxi por m²",
+    description:
+      "Calcule quantos litros e quilos de resina epóxi comprar por m² em pisos, mesas e revestimentos. Inclui tabela de rendimento de 1 kg, exemplo Sikafloor-264 e custo em reais.",
+    intro:
+      "Informe a área em m², escolha entre espessura em mm ou rendimento da ficha técnica (m²/L) e adicione o preço por litro em reais. A ferramenta calcula o volume bruto, a margem de segurança, a divisão A/B e o custo estimado do material.",
+    primaryKeyword: "consumo resina epoxi por m2",
+    supportingKeywords: [
+      "1 kg de resina epoxi rende quantos m2",
+      "calculadora de resina epoxi",
+      "preco piso epoxi m2",
+      "calculadora piso epoxi"
+    ],
+    answerHeading: "1 kg e 1 litro de resina epóxi rendem quantos m²?",
+    answer:
+      "Em revestimento pela espessura, 1 litro cobre exatamente 1 m² a 1 mm (ou 2 m² a 0,5 mm). Com densidade típica de 1,1 kg/L em resinas transparentes, 1 kg equivale a ~0,91 L e cobre cerca de 0,91 m² a 1 mm. Já em pintura lisa de piso com Sikafloor-264 (0,25 a 0,30 kg/m² por demão), 1 kg rende cerca de 3,3 a 4,0 m² em uma demão ou 1,7 a 2,0 m² em duas demãos, antes de perdas e primer.",
+    answerTable: thicknessCoverageTable(
+      "pt-BR",
+      ["Espessura", "Litros por m²", "Kg por m² (≈1,1 kg/L)", "m² por litro"],
+      "Valores geométricos brutos sem sobra. Para tintas e pisos industriais, use sempre o consumo em kg/m² ou m²/L publicado na ficha técnica."
+    ),
+    bullets: [
+      "Calcula por espessura úmida (1 m² × 1 mm = 1 L) ou direto pelo rendimento da ficha técnica (m²/L) para pisos epóxi.",
+      "Separa volume bruto, perda em rolo/copos e bordas para evitar falta de resina no meio da aplicação.",
+      "Estima o custo de material em R$ e por m² com o preço real do seu fornecedor, sem misturar mão de obra."
+    ],
+    howTo: [
+      "Meça a área real em m² (ou mude para Dimensões se quiser informar comprimento e largura em centímetros).",
+      "Para mesas e revestimentos autonivelantes, use Espessura (mm). Para pintura de piso epóxi, selecione Rendimento do produto (m²/L).",
+      "Se a ficha técnica informar consumo em kg/m², divida pela densidade da mistura (kg/L) para obter L/m² e inverta para achar m²/L.",
+      "Informe o preço real por litro em reais e confira se a embalagem do fornecedor vende por quilo ou por litro misturado."
+    ],
+    mistakes: [
+      "Usar 1 kg como se fosse igual a 1 litro: resinas pigmentadas para piso podem chegar a 1,40 kg/L, onde 1 kg equivale a apenas 0,71 L.",
+      "Esquecer de calcular o primer selador separadamente em concreto poroso ou contrapiso sem preparo.",
+      "Misturar no orçamento o custo do material com preparo mecânico (politriz/lixamento) e mão de obra sem separar os itens."
+    ],
+    nextStepLinks: [
+      { label: "Voltar à calculadora", slug: "pt-br/consumo-resina-epoxi-por-m2#calculator" },
+      { label: "Epoxy Floor Cost Calculator (EN)", slug: "garage-floor-epoxy-calculator" }
+    ],
+    sections: [
       {
-        q: "A calculadora serve para piso epóxi e peças de resina?",
-        a: "Serve como ponto de partida, mas a página certa muda. Piso usa área e rendimento; moldes e peças usam volume."
+        title: "Rendimento de 1 kg por espessura (resina transparente ≈1,1 kg/L)",
+        body:
+          "Quando a embalagem é vendida por quilo e o trabalho é medido por espessura em milímetros, converta primeiro o peso em litros dividindo pela densidade publicada na ficha técnica. Para uma resina de baixa viscosidade com 1,1 kg/L:",
+        table: kgCoverageTable(
+          "pt-BR",
+          ["Espessura", "m² por kg (≈1,1 kg/L)", "kg por m²"],
+          "Valores brutos, sem sobra. Resinas com carga mineral ou pigmentadas para piso são mais densas (1,3–1,6 kg/L)."
+        )
       },
       {
-        q: "Por que comprar mais do que o volume exato?",
-        a: "Sempre há perda em copos, bordas, vazamentos pequenos, absorção e nivelamento. A sobra reduz o risco de faltar no meio do trabalho."
-      },
-      {
-        q: "Posso usar qualquer resina epóxi?",
-        a: "Não. Verifique se o produto é para piso, revestimento fino, moldes ou derramamento profundo antes de comprar."
+        title: "Exemplo real de ficha técnica: do kg/m² ao custo em R$/m² (Sikafloor-264)",
+        body:
+          "Para pintura lisa de piso com Sikafloor-264, a Sika Brasil informa consumo de 0,25 a 0,30 kg/m² por demão e densidade da mistura de cerca de 1,40 kg/L. Tomando 0,28 kg/m² como ponto intermediário, o consumo volumétrico é 0,28 ÷ 1,40 = 0,20 L/m² por demão (equivalente a 5 m²/L).",
+        table: {
+          headers: ["Área do piso", "2 demãos a 5 m²/L (bruto)", "Com 10% de sobra", "Material a R$ 85/L (exemplo)"],
+          rows: [
+            ["20 m² (garagem pequena)", "8,0 L (~11,2 kg)", "8,8 L (~12,3 kg)", "R$ 748 (R$ 37,40/m²)"],
+            ["36 m² (garagem 2 carros)", "14,4 L (~20,2 kg)", "15,8 L (~22,2 kg)", "R$ 1.346 (R$ 37,40/m²)"],
+            ["50 m² (salão / oficina)", "20,0 L (~28,0 kg)", "22,0 L (~30,8 kg)", "R$ 1.870 (R$ 37,40/m²)"]
+          ],
+          note: "Consumo e densidade extraídos da ficha técnica da Sika Brasil (verificada em dezembro de 2026). O valor de R$ 85/L é ilustrativo: substitua pelo orçamento real do seu kit. Primer e preparo do concreto devem ser calculados à parte."
+        },
+        links: [sikaSources["pt-BR"]]
       }
     ],
-    checklist: [
-      "Medir a área real ou o volume interno.",
-      "Usar centímetros, metros quadrados e litros como base.",
-      "Adicionar sobra para perdas e absorção.",
-      "Para piso, usar o rendimento informado pelo fabricante.",
-      "Conferir proporção, cura e espessura máxima do produto."
+    faq: [
+      {
+        q: "1 kg de resina epóxi rende quantos m² em piso?",
+        a: "Depende do sistema. Em pintura lisa de 2 demãos (0,25–0,30 kg/m² por demão, como no Sikafloor-264), 1 kg rende de 1,7 a 2,0 m² no total das duas demãos. Em revestimento autonivelante de 2 mm com densidade de 1,4 kg/L, 1 kg cobre cerca de 0,36 m²."
+      },
+      {
+        q: "Como converter rendimento em kg/m² para usar a calculadora em litros?",
+        a: "Divida o consumo em kg/m² pela densidade da mistura (kg/L) informada na ficha técnica para achar L/m². Depois faça 1 ÷ (L/m²) para obter m²/L e digite esse valor no modo Rendimento do produto."
+      },
+      {
+        q: "O valor estimado por m² inclui mão de obra e preparo do piso?",
+        a: "Não. A calculadora estima apenas o material de resina epóxi. Lixamento ou fresagem do concreto, correção de trincas, primer e mão de obra devem ser orçados separadamente ou inseridos apenas com cotações reais."
+      }
     ],
-    hub: {
-      title: "Calculadora de resina epóxi: quantos litros comprar com sobra",
-      h1: "Calculadora de resina epóxi: quantidade, volume e custo",
-      description:
-        "Informe as medidas da peça, mesa ou superfície e veja na hora quantos litros de resina epóxi comprar, já com sobra, a divisão A/B do kit e o custo em reais.",
-      intro:
-        "Digite comprimento, largura e profundidade: a calculadora mostra o volume bruto, a quantidade para comprar com sobra, a divisão parte A/parte B e o custo em reais. Para consumo por m², preço do piso ou piso epóxi, use as calculadoras específicas abaixo."
+    related: ["epoxy-coverage-calculator", "epoxy-floor-coverage-calculator"],
+    visual: {
+      src: "/assets/images/coverage-thickness-comparison.png",
+      width: 1200,
+      height: 675,
+      alt: "Comparação visual de espessura de resina epóxi: pintura de piso (0,25 mm), revestimento de 1 mm (1 L/m²), mesa de 3 mm e derramamento profundo",
+      caption: "Relação entre espessura úmida e consumo: 1 mm em 1 m² equivale sempre a 1 litro geométrico antes de perdas e absorção."
     }
   },
   es: {
     code: "es",
-    prefix: "es",
+    slug: "es/consumo-resina-epoxi-por-m2",
     htmlLang: "es",
     name: "Español",
     numberLocale: "es-ES",
     currency: "EUR",
     priceUnit: "liter",
     defaultUnit: "metric",
-    brandTagline: "Calcula resina, suelo epoxi y coste",
+    brandTagline: "Consumo y coste de resina epoxi por m² en litros",
     nav: [
-      { label: "Calculadora", slug: "es" },
-      { label: "m²", slug: "es/consumo-resina-epoxi-por-m2" },
-      { label: "Precio", slug: "es/precio-suelo-epoxi-m2" },
-      { label: "Suelo", slug: "es/calculadora-suelo-epoxi" }
+      { label: "Consumo por m²", slug: "es/consumo-resina-epoxi-por-m2" },
+      { label: "English Calculators", slug: "epoxy-calculator" }
     ],
     footerNav: [
-      { label: "Español", slug: "es" },
       { label: "Consumo por m²", slug: "es/consumo-resina-epoxi-por-m2" },
-      { label: "Precio m²", slug: "es/precio-suelo-epoxi-m2" },
-      { label: "Suelo epoxi", slug: "es/calculadora-suelo-epoxi" },
-      { label: "Método", slug: "methodology" }
+      { label: "Epoxy Planner (EN)", slug: "" },
+      { label: "Metodología (EN)", slug: "methodology" }
     ],
     ui: {
       home: "Inicio",
@@ -378,40 +259,51 @@ const locales = {
       calculators: "Calculadoras",
       guides: "Guías",
       menu: "Menú",
-      faqEyebrow: "FAQ",
-      faqHeading: "Preguntas antes de comprar resina",
-      relatedHeading: "Seguir con la misma intención",
-      whyTitle: "Qué tiene en cuenta la calculadora",
-      howToTitle: "Cómo medir los datos",
-      mistakesTitle: "Errores comunes que hacen faltar material",
-      checklistTitle: "Lista antes de comprar",
+      faqEyebrow: "Preguntas frecuentes",
+      faqHeading: "Dudas habituales sobre consumo y rendimiento de resina epoxi",
+      relatedHeading: "Otras calculadoras en inglés (EN)",
+      whyTitle: "Qué resuelve esta calculadora",
+      howToTitle: "Cómo introducir superficie, espesor o rendimiento",
+      mistakesTitle: "Errores habituales al calcular resina por m²",
       calculatorEyebrow: "Calculadora",
-      calculatorHeading: "Planifica el proyecto en una estimación",
+      calculatorHeading: "Calcula litros, kg aproximados y coste por m²",
       fieldNote:
-        "Los resultados cambian mientras escribes. Compara volumen bruto, margen y cantidad de compra.",
+        "Los resultados se actualizan al escribir. Alterna entre espesor húmedo (mm) y rendimiento de la ficha técnica (m²/L).",
       resultEyebrow: "Cantidad recomendada",
-      resultFallback: "Introduce las medidas para generar una estimación de compra.",
+      resultFallback: "Introduce la superficie y el espesor o rendimiento para calcular.",
       rawVolume: "Volumen bruto",
       split: "Parte A / Parte B",
-      cost: "Coste estimado",
+      cost: "Coste estimado del material",
       layers: "Capas",
-      whyChangedEyebrow: "Por qué cambia la estimación",
-      whyChangedHeading: "Qué mueve el número",
-      breakdownFallback: "Introduce valores para ver volumen bruto, margen y recomendación.",
+      whyChangedEyebrow: "Desglose del cálculo",
+      whyChangedHeading: "Qué compone la cantidad final",
+      breakdownFallback: "Introduce tus datos para ver volumen bruto, margen y recomendación.",
       compareEyebrow: "Comparar escenarios",
       standard: "Estándar",
       conservative: "Conservador",
-      productFit: "Tipo de producto",
-      nextStepEyebrow: "Siguiente paso",
-      nextStepHeading: "Compara el resultado con el tipo correcto de resina",
+      productFit: "Tipo de aplicación",
+      nextStepEyebrow: "Comprobación previa",
+      nextStepHeading: "¿Has verificado la ficha técnica del producto?",
       nextStepCopy:
-        "Usa la estimación para elegir la clase de resina. Después revisa ficha técnica, grosor máximo y proporción de mezcla.",
-      compareResinTypes: "Comparar tipos de resina",
-      seeMethodology: "Ver método",
-      currentRecommendation: "Recomendación actual",
+        "Antes de pedir los kits, confirma en la etiqueta si la mezcla A/B es en peso o en volumen, la densidad (kg/L) y si necesitas imprimación aparte.",
+      currentRecommendation: "Compra recomendada",
       estimatedCost: "Coste",
       viewDetails: "Ver detalles",
-      languageEyebrow: "Versiones por idioma",
+      languages: "Idiomas",
+      privacy: "Privacidad (EN)",
+      terms: "Términos (EN)",
+      privacyChoices: "Opciones de privacidad",
+      allRightsReserved: "Todos los derechos reservados.",
+      privacyModalEyebrow: "Privacidad",
+      privacyModalTitle: "Gestionar privacidad de anuncios",
+      privacyModalIntro:
+        "Cuando un mensaje de consentimiento de Google aplica en tu región, puedes reabrirlo aquí para revisar proveedores o modificar tu decisión. También puedes gestionar anuncios personalizados en Configuración de anuncios de Google.",
+      privacyModalChange: "Cambiar consentimiento en este sitio",
+      privacyModalAdsSettings: "Configuración de anuncios de Google",
+      privacyModalPolicy: "Política de privacidad (EN)",
+      privacyModalDisclosure:
+        "La disponibilidad de los controles depende de tu región y de los mensajes de Google.",
+      privacyModalClose: "Cerrar opciones de privacidad",
       formReplacements: {
         "Unit system": "Unidades",
         Imperial: "Imperial",
@@ -434,924 +326,432 @@ const locales = {
         "Quantity needed": "Cantidad necesaria"
       }
     },
-    generalFaq: [
+    title: "Consumo de Resina Epoxi por m²: Litros, kg y Coste (Calculadora)",
+    h1: "Calculadora de Consumo de Resina Epoxi por m²",
+    description:
+      "1 litro de resina epoxi cubre 2 m² a 0,5 mm, 1 m² a 1 mm y 0,5 m² a 2 mm. Calcula litros, kilos aproximados y presupuesto en euros para suelos y recubrimientos.",
+    intro:
+      "Introduce los m² de tu proyecto, elige entre espesor en mm o rendimiento por capa de la ficha técnica (m²/L) y añade tu precio por litro en euros. Obtendrás volumen bruto, cantidad con margen, reparto A/B y coste del material.",
+    primaryKeyword: "consumo resina epoxi por m2",
+    supportingKeywords: [
+      "cuanto cubre 1 litro de resina epoxi",
+      "calculadora resina epoxi",
+      "precio suelo epoxi m2",
+      "calculadora suelo epoxi"
+    ],
+    answerHeading: "¿Cuántos metros cuadrados cubre 1 litro y 1 kg de resina epoxi?",
+    answer:
+      "En una capa uniforme, 1 litro de resina epoxi cubre exactamente 2 m² a 0,5 mm, 1 m² a 1 mm o 0,5 m² a 2 mm antes de pérdidas. Con una densidad habitual de 1,1 kg/L en resinas transparentes, 1 kg rinde unos 0,91 m² a 1 mm. En pintura lisa para suelos como Sikafloor-264 (0,25–0,30 kg/m² por capa, densidad 1,40 kg/L), 1 litro cubre alrededor de 5 m² por capa.",
+    answerTable: thicknessCoverageTable(
+      "es-ES",
+      ["Espesor", "Litros por m²", "Kg por m² (≈1,1 kg/L)", "m² por litro"],
+      "Valores geométricos brutos sin margen. Para suelos epoxi o pinturas, usa siempre el consumo por capa de la ficha técnica."
+    ),
+    bullets: [
+      "Calcula recubrimientos por espesor (m² × mm = litros) o suelos epoxi mediante el rendimiento del fabricante (m²/L).",
+      "Separa volumen teórico, margen por rodillo/vasos y bordes para comprar el número correcto de envases.",
+      "Permite estimar el coste en euros del material por m² introduciendo el precio real de tu proveedor."
+    ],
+    howTo: [
+      "Mide la superficie neta en m² o cambia a Dimensiones para introducir largo y ancho en centímetros.",
+      "Elige Espesor si vas a verter una capa autonivelante o recubrimiento de mesa; elige Rendimiento del producto si aplicas pintura epoxi de suelo.",
+      "Si la ficha técnica indica consumo en kg/m², divide por la densidad de la mezcla (kg/L) para pasar a L/m² y calcula su inversa para m²/L.",
+      "Añade al menos un 10 % de margen para absorción del soporte, residuos en cubos y redondeo a envases completos."
+    ],
+    mistakes: [
+      "Confundir kilos con litros: una resina pigmentada de suelo con densidad 1,40 kg/L aporta solo 0,71 litros por cada kilo.",
+      "Aplicar la regla de 1 L/m² a una pintura de suelo que realmente consume 0,20 L/m² por capa (o viceversa).",
+      "Omitir la imprimación epoxi en hormigón poroso o húmedo al calcular el presupuesto total."
+    ],
+    nextStepLinks: [
+      { label: "Volver a la calculadora", slug: "es/consumo-resina-epoxi-por-m2#calculator" },
+      { label: "Epoxy Floor Cost Calculator (EN)", slug: "garage-floor-epoxy-calculator" }
+    ],
+    sections: [
       {
-        q: "¿Sirve para resina epoxi y resina epóxica?",
-        a: "Sí. La página usa resina epoxi como término principal y también cubre la intención de resina epóxica en el contenido."
+        title: "Rendimiento de 1 kg según espesor (resina transparente ≈1,1 kg/L)",
+        body:
+          "Muchos kits de resina epoxi en España y Latinoamérica se comercializan por kilogramos. Con una densidad típica de 1,1 kg/L, cada kilo equivale a ~0,91 L:",
+        table: kgCoverageTable(
+          "es-ES",
+          ["Espesor", "m² por kg (≈1,1 kg/L)", "kg por m²"],
+          "Valores brutos sin margen. Consulta siempre la densidad exacta de la mezcla A+B en la hoja técnica."
+        )
       },
       {
-        q: "¿Por qué añadir margen?",
-        a: "Porque siempre hay pérdida en vasos, bordes, absorción, goteo y pequeñas diferencias de medición."
-      },
-      {
-        q: "¿Puedo usar la misma resina para suelo y moldes?",
-        a: "No siempre. Suelo, recubrimiento fino, moldes y vertidos profundos usan productos y límites diferentes."
+        title: "Ejemplo con ficha técnica real: de kg/m² a litros y coste (Sikafloor-264)",
+        body:
+          "Para sellado liso en suelo, la ficha técnica española de Sikafloor-264 indica un consumo de 0,25 a 0,30 kg/m² por capa y una densidad de mezcla de 1,40 kg/L. Tomando 0,28 kg/m², el consumo equivale a 0,20 L/m² (5 m²/L por capa).",
+        table: {
+          headers: ["Superficie de suelo", "2 capas a 5 m²/L (bruto)", "Con 10 % de margen", "Material a 28 €/L (ejemplo)"],
+          rows: [
+            ["20 m² (garaje 1 plaza)", "8,0 L (~11,2 kg)", "8,8 L (~12,3 kg)", "246,40 € (12,32 €/m²)"],
+            ["36 m² (garaje 2 plazas)", "14,4 L (~20,2 kg)", "15,8 L (~22,2 kg)", "443,52 € (12,32 €/m²)"],
+            ["50 m² (nave / taller)", "20,0 L (~28,0 kg)", "22,0 L (~30,8 kg)", "616,00 € (12,32 €/m²)"]
+          ],
+          note: "Datos de consumo y densidad según ficha técnica de Sika España (verificada en diciembre de 2026). El precio de 28 €/L es solo ilustrativo; calcula la imprimación por separado."
+        },
+        links: [sikaSources.es]
       }
     ],
-    checklist: [
-      "Medir dimensiones interiores o superficie real.",
-      "Usar centímetros, metros cuadrados y litros como base.",
-      "Añadir margen por pérdidas y absorción.",
-      "Para suelos, usar el rendimiento del fabricante.",
-      "Comprobar mezcla, curado y grosor máximo del producto."
+    faq: [
+      {
+        q: "¿Sirve igual para resina epoxi y resina epóxica?",
+        a: "Sí, ambos términos describen el mismo sistema bicomponente de resina (A) y endurecedor (B). Lo determinante para el cálculo es el espesor o rendimiento del producto concreto."
+      },
+      {
+        q: "¿Cuánto pesa 1 litro de resina epoxi?",
+        a: "Las resinas transparentes suelen pesar entre 1,10 y 1,18 kg por litro. Las resinas pigmentadas o con cargas minerales para suelos suelen situarse entre 1,35 y 1,60 kg/L."
+      },
+      {
+        q: "¿El presupuesto por m² incluye preparación del hormigón y mano de obra?",
+        a: "No. Esta herramienta calcula el coste del material de resina según el precio por litro que introduzcas. Diamantado, reparación de fisuras, imprimación y aplicación profesional van aparte."
+      }
     ],
-    hub: {
-      title: "Calculadora de resina epoxi: cuántos litros necesitas",
-      h1: "Calculadora de resina epoxi: cantidad, volumen y coste",
-      description:
-        "Calculadora gratis: introduce las medidas y obtén los litros de resina epoxi que debes comprar, con margen incluido. Regla rápida: 1 litro por m² y por mm de espesor.",
-      intro:
-        "Introduce largo, ancho y profundidad: la calculadora muestra el volumen bruto, la cantidad a comprar con margen, la proporción resina/endurecedor y el coste estimado. Para consumo por m², precio del suelo o suelo epoxi, usa las calculadoras específicas de abajo."
+    related: ["epoxy-coverage-calculator", "epoxy-floor-coverage-calculator"],
+    visual: {
+      src: "/assets/images/coverage-thickness-comparison.png",
+      width: 1200,
+      height: 675,
+      alt: "Comparativa visual de espesor de resina epoxi desde pintura de suelo de 0,25 mm hasta colada profunda",
+      caption: "Equivalencia geométrica: 1 mm de espesor sobre 1 m² consume 1 litro antes de pérdidas y absorción."
     }
   },
-  it: {
-    code: "it",
-    prefix: "it",
-    htmlLang: "it",
-    name: "Italiano",
-    numberLocale: "it-IT",
+  fr: {
+    code: "fr",
+    slug: "fr/quantite-resine-epoxy-par-m2",
+    htmlLang: "fr",
+    name: "Français",
+    numberLocale: "fr-FR",
     currency: "EUR",
     priceUnit: "liter",
     defaultUnit: "metric",
-    brandTagline: "Calcola resina, pavimento e costo",
+    brandTagline: "Quantité, dosage A/B et prix de résine époxy au m²",
     nav: [
-      { label: "Calcolatore", slug: "it" },
-      { label: "m²", slug: "it/consumo-resina-epossidica-m2" },
-      { label: "Prezzo", slug: "it/prezzo-pavimento-resina-epossidica-m2" },
-      { label: "Pavimento", slug: "it/calcolatore-pavimento-epossidico" }
+      { label: "Quantité par m²", slug: "fr/quantite-resine-epoxy-par-m2" },
+      { label: "English Calculators", slug: "epoxy-calculator" }
     ],
     footerNav: [
-      { label: "Italiano", slug: "it" },
-      { label: "Consumo al m²", slug: "it/consumo-resina-epossidica-m2" },
-      { label: "Prezzo m²", slug: "it/prezzo-pavimento-resina-epossidica-m2" },
-      { label: "Pavimento", slug: "it/calcolatore-pavimento-epossidico" },
-      { label: "Metodo", slug: "methodology" }
+      { label: "Quantité par m²", slug: "fr/quantite-resine-epoxy-par-m2" },
+      { label: "Epoxy Planner (EN)", slug: "" },
+      { label: "Méthode (EN)", slug: "methodology" }
     ],
     ui: {
-      home: "Home",
-      site: "Sito",
-      calculators: "Calcolatori",
-      guides: "Guide",
+      home: "Accueil",
+      site: "Site",
+      calculators: "Calculateurs",
+      guides: "Guides",
       menu: "Menu",
-      faqEyebrow: "FAQ",
-      faqHeading: "Domande prima di comprare resina",
-      relatedHeading: "Continua nello stesso intento di ricerca",
-      whyTitle: "Cosa considera il calcolatore",
-      howToTitle: "Come misurare i dati",
-      mistakesTitle: "Errori comuni che fanno mancare materiale",
-      checklistTitle: "Controlli prima dell’acquisto",
-      calculatorEyebrow: "Calcolatore",
-      calculatorHeading: "Pianifica il progetto in una stima",
+      faqEyebrow: "Questions fréquentes",
+      faqHeading: "Questions courantes avant d’acheter de la résine époxy",
+      relatedHeading: "Autres calculateurs en anglais (EN)",
+      whyTitle: "Ce que ce calculateur permet de planifier",
+      howToTitle: "Comment saisir surface, épaisseur ou rendement",
+      mistakesTitle: "Erreurs courantes qui faussent la commande",
+      calculatorEyebrow: "Calculateur",
+      calculatorHeading: "Calculez litres, kg estimés et budget au m²",
       fieldNote:
-        "I risultati si aggiornano mentre inserisci i dati. Confronta volume grezzo, margine e quantità da acquistare.",
-      resultEyebrow: "Quantità consigliata",
-      resultFallback: "Inserisci le misure per ottenere una stima acquistabile.",
-      rawVolume: "Volume grezzo",
-      split: "Parte A / Parte B",
-      cost: "Costo stimato",
-      layers: "Strati",
-      whyChangedEyebrow: "Perché cambia la stima",
-      whyChangedHeading: "Cosa influenza il numero",
-      breakdownFallback: "Inserisci i valori per vedere volume grezzo, margine e raccomandazione.",
-      compareEyebrow: "Confronta scenari",
+        "Les valeurs se mettent à jour en direct. Choisissez entre l’épaisseur humide (mm) et le rendement fabricant (m²/L).",
+      resultEyebrow: "Quantité recommandée",
+      resultFallback: "Saisissez la surface et l’épaisseur ou le rendement pour calculer.",
+      rawVolume: "Volume brut",
+      split: "Partie A / Partie B",
+      cost: "Coût estimé du matériau",
+      layers: "Couches",
+      whyChangedEyebrow: "Détail du calcul",
+      whyChangedHeading: "Ce qui influence la quantité finale",
+      breakdownFallback: "Saisissez vos mesures pour voir volume brut, marge et recommandation.",
+      compareEyebrow: "Comparer les scénarios",
       standard: "Standard",
-      conservative: "Prudente",
-      productFit: "Tipo di prodotto",
-      nextStepEyebrow: "Passo successivo",
-      nextStepHeading: "Abbina il risultato al tipo corretto di resina",
+      conservative: "Prudent",
+      productFit: "Type d’application",
+      nextStepEyebrow: "Vérification avant achat",
+      nextStepHeading: "Vérifiez la fiche technique avant de commander",
       nextStepCopy:
-        "Usa la stima per scegliere la classe di resina. Poi verifica scheda tecnica, spessore massimo e rapporto di miscelazione.",
-      compareResinTypes: "Confronta resine",
-      seeMethodology: "Vedi metodo",
-      currentRecommendation: "Raccomandazione attuale",
-      estimatedCost: "Costo",
-      viewDetails: "Vedi dettagli",
-      languageEyebrow: "Versioni lingua",
+        "Confirmez sur l’emballage si le rapport A/B s’exprime en poids ou en volume, la masse volumique (kg/L) et la nécessité d’un primaire d’accrochage.",
+      currentRecommendation: "Commande recommandée",
+      estimatedCost: "Coût",
+      viewDetails: "Voir le détail",
+      languages: "Langues",
+      privacy: "Confidentialité (EN)",
+      terms: "Conditions (EN)",
+      privacyChoices: "Choix de confidentialité",
+      allRightsReserved: "Tous droits réservés.",
+      privacyModalEyebrow: "Confidentialité",
+      privacyModalTitle: "Gérer la confidentialité publicitaire",
+      privacyModalIntro:
+        "Lorsqu’un message de consentement Google s’applique à votre région, vous pouvez le rouvrir ici pour consulter les fournisseurs ou modifier votre choix. Vous pouvez aussi gérer la personnalisation dans les Paramètres des annonces Google.",
+      privacyModalChange: "Modifier mon consentement sur ce site",
+      privacyModalAdsSettings: "Paramètres des annonces Google",
+      privacyModalPolicy: "Politique de confidentialité (EN)",
+      privacyModalDisclosure:
+        "La disponibilité des commandes dépend de votre région et des messages Google.",
+      privacyModalClose: "Fermer les choix de confidentialité",
       formReplacements: {
-        "Unit system": "Unità",
-        Imperial: "Imperiale",
-        Metric: "Metrico",
-        Shape: "Forma",
-        Rectangle: "Rettangolo",
-        Round: "Tondo",
-        "Waste buffer (%)": "Margine (%)",
-        Length: "Lunghezza",
-        Width: "Larghezza",
-        Depth: "Profondità",
-        Diameter: "Diametro",
-        Thickness: "Spessore",
-        "Price / gallon": "Prezzo / L",
-        Coats: "Strati",
-        "Coverage / gallon (sq ft)": "Resa per L (m²)",
-        "Quantity unit": "Unità",
-        Gallons: "Galloni",
-        Liters: "Litri",
-        "Quantity needed": "Quantità necessaria"
+        "Unit system": "Unités",
+        Imperial: "Impérial",
+        Metric: "Métrique",
+        Shape: "Forme",
+        Rectangle: "Rectangle",
+        Round: "Rond",
+        "Waste buffer (%)": "Marge (%)",
+        Length: "Longueur",
+        Width: "Largeur",
+        Depth: "Profondeur",
+        Diameter: "Diamètre",
+        Thickness: "Épaisseur",
+        "Price / gallon": "Prix / L",
+        Coats: "Couches",
+        "Coverage / gallon (sq ft)": "Rendement par L (m²)",
+        "Quantity unit": "Unité",
+        Gallons: "Gallons",
+        Liters: "Litres",
+        "Quantity needed": "Quantité nécessaire"
       }
     },
-    generalFaq: [
+    title: "Quantité de Résine Époxy par m² : Litres, kg, Dosage & Prix",
+    h1: "Calculateur de Quantité de Résine Époxy par m²",
+    description:
+      "1 litre de résine époxy (≈1,1 kg) couvre 1 m² sur 1 mm d’épaisseur. Calculez les litres, le poids, le dosage A/B en ml et le coût au m² pour sols et plateaux.",
+    intro:
+      "Indiquez la surface en m², choisissez l’épaisseur en mm ou le rendement de la fiche technique (m²/L) et saisissez le prix au litre en euros. Vous obtenez le volume brut, la quantité avec marge, le partage résine/durcisseur et le coût estimé.",
+    primaryKeyword: "quantite resine epoxy par m2",
+    supportingKeywords: [
+      "calculateur resine epoxy",
+      "consommation resine epoxy m2",
+      "prix resine epoxy m2",
+      "calculateur sol epoxy"
+    ],
+    answerHeading: "Quelle quantité de résine époxy prévoir par m² ?",
+    answer:
+      "Chaque millimètre d’épaisseur consomme exactement 1 litre par m² (environ 1,1 kg pour une résine transparente de densité 1,1 kg/L). Ainsi, 1 litre couvre 2 m² à 0,5 mm, 1 m² à 1 mm ou 0,5 m² à 2 mm avant pertes. Pour un sol filmogène comme le Sikafloor-264 (0,25 à 0,30 kg/m² par couche, densité 1,40 kg/L), prévoyez environ 0,20 L/m² par couche, soit 5 m²/L.",
+    answerTable: thicknessCoverageTable(
+      "fr-FR",
+      ["Épaisseur", "Litres par m²", "kg par m² (≈1,1 kg/L)", "m² par litre"],
+      "Valeurs géométriques brutes, sans marge. Pour les peintures et revêtements de sol époxy, suivez la consommation indiquée sur la fiche technique."
+    ),
+    bullets: [
+      "Calcule un revêtement par épaisseur (m² × mm = litres) ou un sol époxy selon le rendement fabricant (m²/L).",
+      "Intègre la conversion kg/L, le nombre de couches et la marge de sécurité pour éviter toute rupture en cours de pose.",
+      "Estime le budget matériau en euros par m² à partir de votre propre prix au litre."
+    ],
+    howTo: [
+      "Saisissez la surface réelle en m² ou basculez sur Dimensions pour entrer longueur et largeur en centimètres.",
+      "Utilisez l’épaisseur (mm) pour un plateau ou un autolissant ; choisissez le rendement fabricant (m²/L) pour une peinture de sol.",
+      "Si la fiche indique une consommation en kg/m², divisez par la masse volumique (kg/L) pour obtenir des L/m², puis prenez l’inverse pour avoir les m²/L.",
+      "Ajoutez 10 à 15 % de marge selon la porosité du support et arrondissez au conditionnement supérieur."
+    ],
+    mistakes: [
+      "Confondre kilogrammes et litres : une résine de sol chargée à 1,40 kg/L ne donne que 0,71 L par kilo.",
+      "Couler une résine de finition au-delà de l’épaisseur maximale autorisée par couche (risque de surchauffe exothermique).",
+      "Oublier de compter séparément le primaire époxy sur béton brut ou bois poreux."
+    ],
+    nextStepLinks: [
+      { label: "Revenir au calculateur", slug: "fr/quantite-resine-epoxy-par-m2#calculator" },
+      { label: "Epoxy Floor Cost Calculator (EN)", slug: "garage-floor-epoxy-calculator" }
+    ],
+    sections: [
       {
-        q: "Il calcolatore vale per tutti i tipi di resina?",
-        a: "Il volume è un punto di partenza, ma pavimento, rivestimento, stampo e colata profonda richiedono prodotti diversi."
+        title: "Densité et rendement d’un kilo selon l’épaisseur",
+        body:
+          "La plupart des résines époxy transparentes ont une masse volumique comprise entre 1,1 et 1,2 kg/L. À 1,1 kg/L, 1 kg correspond à environ 0,91 L :",
+        table: kgCoverageTable(
+          "fr-FR",
+          ["Épaisseur", "m² par kg (≈1,1 kg/L)", "kg par m²"],
+          "Valeurs brutes, sans marge. Les résines chargées ou pigmentées pour sols sont plus denses : référez-vous à la fiche technique."
+        )
       },
       {
-        q: "Perché la quantità consigliata è più alta?",
-        a: "Perché ci sono perdite in bicchieri, bordi, assorbimento, colature e piccole imprecisioni di misura."
+        title: "Passer des kg/m² de la fiche technique aux litres (exemple Sikafloor-264)",
+        body:
+          "Pour un revêtement filmogène en Sikafloor-264, Sika France indique 0,25 à 0,30 kg/m² par couche et une masse volumique d’environ 1,40 kg/L à 23 °C. Avec 0,28 kg/m², on obtient 0,20 L/m² par couche, soit un rendement de 5 m²/L.",
+        table: {
+          headers: ["Surface de sol", "2 couches à 5 m²/L (brut)", "Avec 10 % de marge", "Matériau à 28 €/L (exemple)"],
+          rows: [
+            ["20 m² (garage 1 voiture)", "8,0 L (~11,2 kg)", "8,8 L (~12,3 kg)", "246,40 € (12,32 €/m²)"],
+            ["36 m² (garage 2 voitures)", "14,4 L (~20,2 kg)", "15,8 L (~22,2 kg)", "443,52 € (12,32 €/m²)"],
+            ["50 m² (atelier)", "20,0 L (~28,0 kg)", "22,0 L (~30,8 kg)", "616,00 € (12,32 €/m²)"]
+          ],
+          note: "Consommation et masse volumique issues de Sika France (vérifiées en décembre 2026). Le tarif de 28 €/L est illustratif ; chiffrez le primaire séparément."
+        },
+        links: [sikaSources.fr]
       },
       {
-        q: "Devo controllare la scheda tecnica?",
-        a: "Sì. Rapporto, tempo di lavorazione, temperatura e spessore massimo dipendono dal prodotto scelto."
+        title: "Tableau de dosage résine / durcisseur en ml (rapports en volume)",
+        body:
+          "Lorsque la fiche technique donne un rapport en volume (1:1, 2:1 ou 3:1), utilisez ce repère pour préparer vos gobelets. Si le rapport est exprimé en poids (ex. 100:45), pesez toujours les deux composants sur une balance précise.",
+        table: {
+          headers: ["Mélange total", "1:1 (A + B)", "2:1 (A + B)", "3:1 (A + B)"],
+          rows: [100, 250, 500, 1000].map((total) => {
+            const fmt = numberIn("fr-FR");
+            return [
+              `${fmt(total, 0)} ml`,
+              `${fmt(total / 2, 1)} + ${fmt(total / 2, 1)} ml`,
+              `${fmt((total * 2) / 3, 1)} + ${fmt(total / 3, 1)} ml`,
+              `${fmt((total * 3) / 4, 1)} + ${fmt(total / 4, 1)} ml`
+            ];
+          }),
+          note: "Valeurs arrondies au dixième de ml. Ne dépassez jamais la masse maximale par gâchée indiquée par le fabricant."
+        }
       }
     ],
-    checklist: [
-      "Misurare dimensioni interne o superficie reale.",
-      "Usare centimetri, metri quadrati e litri come base.",
-      "Aggiungere margine per perdite e assorbimento.",
-      "Per pavimenti, usare la resa dichiarata dal produttore.",
-      "Verificare rapporto, cura e spessore massimo del prodotto."
+    faq: [
+      {
+        q: "Combien de couches de résine époxy faut-il pour un sol ou un plateau ?",
+        a: "Pour un sol filmogène, la plupart des fabricants prescrivent un primaire puis 2 couches de finition. Pour un plateau épais, divisez l’épaisseur totale par l’épaisseur maximale autorisée par couche sur la fiche technique (souvent 1,5 à 3 mm pour une résine de glaçage)."
+      },
+      {
+        q: "Pourquoi 1 kg de résine ne donne-t-il pas 1 litre ?",
+        a: "La résine époxy est plus dense que l’eau : 1,1 à 1,2 kg/L pour une résine transparente, et jusqu’à 1,4–1,6 kg/L pour une résine de sol pigmentée. Divisez toujours la masse en kg par la densité pour obtenir le volume réel en litres."
+      },
+      {
+        q: "Le coût affiché comprend-il la préparation du support et la pose ?",
+        a: "Non. L’estimation porte uniquement sur la quantité de résine multipliée par le prix au litre saisi. Le ponçage diamant, le ragréage, le primaire et la main-d’œuvre doivent être chiffrés à part."
+      }
     ],
-    hub: {
-      title: "Calcolatore resina epossidica: quanti litri servono",
-      h1: "Calcolatore resina epossidica: quantità, volume e costo",
-      description:
-        "Calcolatore gratuito: inserisci le misure e scopri quanti litri di resina epossidica comprare, margine incluso. Regola rapida: 1 litro per m² e per mm di spessore.",
-      intro:
-        "Inserisci lunghezza, larghezza e profondità: il calcolatore mostra il volume grezzo, la quantità da comprare con margine, la divisione resina/indurente e il costo stimato. Per consumo al m², prezzo al m² o pavimento epossidico usa i calcolatori dedicati qui sotto."
+    related: ["epoxy-coverage-calculator", "epoxy-floor-coverage-calculator"],
+    visual: {
+      src: "/assets/images/coverage-thickness-comparison.png",
+      width: 1200,
+      height: 675,
+      alt: "Comparaison visuelle des épaisseurs de résine époxy : peinture de sol (0,25 mm), 1 mm (1 L/m²), glaçage 3 mm et coulée profonde",
+      caption: "Repère géométrique : 1 mm d’épaisseur sur 1 m² consomme 1 litre brut avant pertes et absorption."
     }
   }
 };
 
-const intentGroups = [
-  {
-    key: "hub",
-    enSlug: "epoxy-calculator",
-    byLocale: {
-      de: "de",
-      fr: "fr",
-      "pt-BR": "pt-br",
-      es: "es",
-      it: "it"
-    }
-  },
-  {
-    key: "core",
-    enSlug: null,
-    byLocale: {
-      de: "de/epoxidharz-rechner",
-      fr: "fr/calculateur-resine-epoxy",
-      "pt-BR": "pt-br/calculadora-resina-epoxi",
-      es: "es/calculadora-resina-epoxi",
-      it: "it/calcolatore-resina-epossidica"
-    }
-  },
-  {
-    key: "volume",
-    enSlug: null,
-    byLocale: {
-      de: "de/epoxidharz-volumen-rechner",
-      fr: "fr/calculateur-volume-resine-epoxy",
-      "pt-BR": "pt-br/calculadora-volume-resina-epoxi",
-      es: "es/calculadora-volumen-resina-epoxi",
-      it: "it/calcolatore-volume-resina-epossidica"
-    }
-  },
-  {
-    key: "amount",
-    enSlug: null,
-    byLocale: {
-      de: "de/wie-viel-epoxidharz-brauche-ich",
-      fr: "fr/combien-de-resine-epoxy-faut-il",
-      "pt-BR": "pt-br/quanta-resina-epoxi-preciso",
-      es: "es/cuanta-resina-epoxi-necesito",
-      it: "it/quanta-resina-epossidica-serve"
-    }
-  },
-  {
-    key: "coverage",
-    enSlug: "epoxy-coverage-calculator",
-    byLocale: {
-      de: "de/epoxidharz-verbrauch-pro-m2",
-      fr: "fr/quantite-resine-epoxy-par-m2",
-      "pt-BR": "pt-br/consumo-resina-epoxi-por-m2",
-      es: "es/consumo-resina-epoxi-por-m2",
-      it: "it/consumo-resina-epossidica-m2"
-    }
-  },
-  {
-    key: "costM2",
-    enSlug: "epoxy-cost-per-square-foot",
-    byLocale: {
-      de: "de/epoxidharz-kosten-pro-m2",
-      fr: "fr/prix-resine-epoxy-m2",
-      "pt-BR": "pt-br/preco-piso-epoxi-m2",
-      es: "es/precio-suelo-epoxi-m2",
-      it: "it/prezzo-pavimento-resina-epossidica-m2"
-    }
-  },
-  {
-    key: "floor",
-    enSlug: "epoxy-floor-coverage-calculator",
-    byLocale: {
-      de: "de/epoxidboden-rechner",
-      fr: "fr/calculateur-sol-epoxy",
-      "pt-BR": "pt-br/calculadora-piso-epoxi",
-      es: "es/calculadora-suelo-epoxi",
-      it: "it/calcolatore-pavimento-epossidico"
-    }
-  },
-  {
-    key: "garageCost",
-    enSlug: null,
-    byLocale: {
-      de: "de/garagenboden-epoxidharz-kosten",
-      fr: "fr/prix-sol-garage-epoxy",
-      "pt-BR": "pt-br/piso-epoxi-garagem-preco",
-      es: "es/precio-epoxi-garaje",
-      it: "it/costo-pavimento-epossidico-garage"
-    }
-  },
-  {
-    key: "garageAmount",
-    enSlug: null,
-    byLocale: {
-      de: "de/wie-viel-epoxidharz-fuer-garage",
-      fr: "fr/combien-de-resine-epoxy-pour-un-garage",
-      "pt-BR": "pt-br/quanta-resina-epoxi-para-garagem",
-      es: "es/cuanta-resina-epoxi-para-garaje",
-      it: "it/quanta-resina-epossidica-per-garage"
-    }
-  }
-];
-
-const localizedSpecs = {
-  de: {
-    core: ["Epoxidharz Rechner", "Epoxidharz-Rechner für Menge und Kosten", "epoxidharz rechner", "allgemeine Harzmenge"],
-    volume: ["Epoxidharz Volumen Rechner", "Epoxidharz-Volumen in Litern berechnen", "epoxidharz volumen rechner", "Volumen für Formen, Kanten und einfache Güsse"],
-    amount: ["Wie viel Epoxidharz brauche ich?", "Epoxidharz-Menge vor dem Kauf berechnen", "wie viel epoxidharz brauche ich", "Bestellmenge mit Reserve"],
-    coverage: ["Epoxidharz Verbrauch pro m²", "Epoxidharz-Verbrauch pro m² berechnen", "epoxidharz verbrauch pro m2", "Beschichtungen nach Fläche und Schichtdicke"],
-    costM2: ["Epoxidharz Kosten pro m²", "Epoxidharz-Kosten pro m² planen", "epoxidharz kosten pro m2", "Budget nach Fläche, Literpreis und Schichtdicke"],
-    floor: ["Epoxidboden Rechner", "Epoxidboden nach m², Schichten und Reichweite planen", "epoxidboden rechner", "Bodenbeschichtung mit Herstellerreichweite"],
-    garageCost: ["Garagenboden Epoxidharz Kosten", "Kosten für Garagenboden mit Epoxidharz berechnen", "garagenboden epoxidharz kosten", "Garagenboden-Budget"],
-    garageAmount: ["Wie viel Epoxidharz für Garage?", "Harzmenge für einen Garagenboden berechnen", "wie viel epoxidharz fuer garage", "Materialmenge für Garagenboden"]
-  },
-  fr: {
-    core: ["Calculateur de résine époxy", "Calculateur de résine époxy pour quantité et prix", "calculateur de résine époxy", "quantité générale de résine"],
-    volume: ["Calculateur de volume de résine époxy", "Calculer le volume de résine époxy en litres", "calculateur volume résine époxy", "volume pour moules, cavités et coulées simples"],
-    amount: ["Combien de résine époxy faut-il ?", "Calculer la quantité de résine époxy avant achat", "combien de résine époxy faut-il", "quantité à acheter avec marge"],
-    coverage: ["Quantité de résine époxy par m²", "Calculer la résine époxy nécessaire par m²", "quantité résine époxy par m2", "surface, épaisseur et marge"],
-    costM2: ["Prix résine époxy au m²", "Estimer le prix de résine époxy au m²", "prix résine époxy m2", "budget selon surface, litres et épaisseur"],
-    floor: ["Calculateur sol époxy", "Calculer un sol époxy par surface et couches", "calculateur sol époxy", "revêtement de sol avec rendement fabricant"],
-    garageCost: ["Prix sol garage époxy", "Estimer le prix d’un sol de garage en époxy", "prix sol garage epoxy", "budget garage"],
-    garageAmount: ["Combien de résine époxy pour un garage ?", "Calculer la résine pour un sol de garage", "combien de résine époxy pour un garage", "quantité pour garage"]
-  },
-  "pt-BR": {
-    core: ["Calculadora de resina epóxi", "Calculadora de resina epóxi para quantidade e custo", "calculadora de resina epóxi", "quantidade geral de resina"],
-    volume: ["Calculadora de volume de resina epóxi", "Calcule o volume de resina epóxi em litros", "calculadora volume resina epóxi", "volume para moldes, cavidades e peças simples"],
-    amount: ["Quanta resina epóxi preciso?", "Calcule quanta resina epóxi comprar", "quanta resina epóxi preciso", "quantidade de compra com sobra"],
-    coverage: ["Consumo de resina epóxi por m²", "Calcule o consumo de resina epóxi por m²", "consumo resina epóxi por m2", "área, espessura e sobra"],
-    costM2: ["Preço do piso epóxi por m²", "Estime preço de piso epóxi por m²", "preço piso epóxi m2", "custo por área e rendimento"],
-    floor: ["Calculadora de piso epóxi", "Calcule piso epóxi por área, demãos e rendimento", "calculadora piso epóxi", "piso com rendimento do fabricante"],
-    garageCost: ["Piso epóxi garagem preço", "Calcule preço de piso epóxi para garagem", "piso epóxi garagem preço", "orçamento de garagem"],
-    garageAmount: ["Quanta resina epóxi para garagem?", "Calcule resina epóxi para piso de garagem", "quanta resina epóxi para garagem", "quantidade para garagem"]
-  },
-  es: {
-    core: ["Calculadora de resina epoxi", "Calculadora de resina epoxi para cantidad y coste", "calculadora de resina epoxi", "cantidad general de resina"],
-    volume: ["Calculadora de volumen de resina epoxi", "Calcula el volumen de resina epoxi en litros", "calculadora volumen resina epoxi", "volumen para moldes, huecos y piezas simples"],
-    amount: ["Cuánta resina epoxi necesito", "Calcula cuánta resina epoxi comprar", "cuánta resina epoxi necesito", "cantidad de compra con margen"],
-    coverage: ["Consumo de resina epoxi por m²", "Calcula consumo de resina epoxi por m²", "consumo resina epoxi por m2", "superficie, espesor y margen"],
-    costM2: ["Precio suelo epoxi por m²", "Estima precio de suelo epoxi por m²", "precio suelo epoxi m2", "coste por superficie y rendimiento"],
-    floor: ["Calculadora de suelo epoxi", "Calcula suelo epoxi por superficie, capas y rendimiento", "calculadora suelo epoxi", "suelo con rendimiento del fabricante"],
-    garageCost: ["Precio epoxi garaje", "Calcula el coste de epoxi para garaje", "precio epoxi garaje", "presupuesto de garaje"],
-    garageAmount: ["Cuánta resina epoxi para garaje", "Calcula resina epoxi para suelo de garaje", "cuánta resina epoxi para garaje", "cantidad para garaje"]
-  },
-  it: {
-    core: ["Calcolatore resina epossidica", "Calcolatore resina epossidica per quantità e costo", "calcolatore resina epossidica", "quantità generale di resina"],
-    volume: ["Calcolatore volume resina epossidica", "Calcola il volume di resina epossidica in litri", "calcolatore volume resina epossidica", "volume per stampi, cavità e colate semplici"],
-    amount: ["Quanta resina epossidica serve", "Calcola quanta resina epossidica comprare", "quanta resina epossidica serve", "quantità da acquistare con margine"],
-    coverage: ["Consumo resina epossidica al m²", "Calcola il consumo di resina epossidica al m²", "consumo resina epossidica m2", "superficie, spessore e margine"],
-    costM2: ["Prezzo pavimento resina epossidica m²", "Stima il prezzo del pavimento in resina al m²", "prezzo pavimento resina epossidica m2", "costo per superficie e resa"],
-    floor: ["Calcolatore pavimento epossidico", "Calcola pavimento epossidico per superficie, strati e resa", "calcolatore pavimento epossidico", "pavimento con resa del produttore"],
-    garageCost: ["Costo pavimento epossidico garage", "Calcola il costo del pavimento epossidico in garage", "costo pavimento epossidico garage", "budget garage"],
-    garageAmount: ["Quanta resina epossidica per garage", "Calcola la resina per pavimento garage", "quanta resina epossidica per garage", "quantità per garage"]
-  }
+// All retired multilingual URLs redirect in ONE single hop to a live metric target.
+const retiredMultilingualRedirects = {
+  // pt-BR -> pt-br/consumo-resina-epoxi-por-m2
+  "pt-br": "pt-br/consumo-resina-epoxi-por-m2",
+  "pt-br/calculadora-resina-epoxi": "pt-br/consumo-resina-epoxi-por-m2",
+  "pt-br/calculadora-volume-resina-epoxi": "pt-br/consumo-resina-epoxi-por-m2",
+  "pt-br/quanta-resina-epoxi-preciso": "pt-br/consumo-resina-epoxi-por-m2",
+  "pt-br/preco-piso-epoxi-m2": "pt-br/consumo-resina-epoxi-por-m2",
+  "pt-br/calculadora-piso-epoxi": "pt-br/consumo-resina-epoxi-por-m2",
+  "pt-br/piso-epoxi-garagem-preco": "pt-br/consumo-resina-epoxi-por-m2",
+  "pt-br/quanta-resina-epoxi-para-garagem": "pt-br/consumo-resina-epoxi-por-m2",
+  // es -> es/consumo-resina-epoxi-por-m2
+  es: "es/consumo-resina-epoxi-por-m2",
+  "es/calculadora-resina-epoxi": "es/consumo-resina-epoxi-por-m2",
+  "es/calculadora-volumen-resina-epoxi": "es/consumo-resina-epoxi-por-m2",
+  "es/cuanta-resina-epoxi-necesito": "es/consumo-resina-epoxi-por-m2",
+  "es/precio-suelo-epoxi-m2": "es/consumo-resina-epoxi-por-m2",
+  "es/calculadora-suelo-epoxi": "es/consumo-resina-epoxi-por-m2",
+  "es/precio-epoxi-garaje": "es/consumo-resina-epoxi-por-m2",
+  "es/cuanta-resina-epoxi-para-garaje": "es/consumo-resina-epoxi-por-m2",
+  // fr -> fr/quantite-resine-epoxy-par-m2
+  fr: "fr/quantite-resine-epoxy-par-m2",
+  "fr/calculateur-resine-epoxy": "fr/quantite-resine-epoxy-par-m2",
+  "fr/calculateur-volume-resine-epoxy": "fr/quantite-resine-epoxy-par-m2",
+  "fr/combien-de-resine-epoxy-faut-il": "fr/quantite-resine-epoxy-par-m2",
+  "fr/prix-resine-epoxy-m2": "fr/quantite-resine-epoxy-par-m2",
+  "fr/calculateur-sol-epoxy": "fr/quantite-resine-epoxy-par-m2",
+  "fr/prix-sol-garage-epoxy": "fr/quantite-resine-epoxy-par-m2",
+  "fr/combien-de-resine-epoxy-pour-un-garage": "fr/quantite-resine-epoxy-par-m2",
+  // de -> metric English calculators (zero thin doorway pages)
+  de: "epoxy-calculator",
+  "de/epoxidharz-rechner": "epoxy-calculator",
+  "de/epoxidharz-volumen-rechner": "epoxy-calculator",
+  "de/wie-viel-epoxidharz-brauche-ich": "epoxy-calculator",
+  "de/epoxidharz-verbrauch-pro-m2": "epoxy-coverage-calculator",
+  "de/epoxidharz-kosten-pro-m2": "epoxy-coverage-calculator",
+  "de/epoxidboden-rechner": "epoxy-floor-coverage-calculator",
+  "de/garagenboden-epoxidharz-kosten": "epoxy-coverage-calculator",
+  "de/wie-viel-epoxidharz-fuer-garage": "epoxy-floor-coverage-calculator",
+  // it -> metric English calculators
+  it: "epoxy-calculator",
+  "it/calcolatore-resina-epossidica": "epoxy-calculator",
+  "it/calcolatore-volume-resina-epossidica": "epoxy-calculator",
+  "it/quanta-resina-epossidica-serve": "epoxy-calculator",
+  "it/consumo-resina-epossidica-m2": "epoxy-coverage-calculator",
+  "it/prezzo-pavimento-resina-epossidica-m2": "epoxy-coverage-calculator",
+  "it/calcolatore-pavimento-epossidico": "epoxy-floor-coverage-calculator",
+  "it/costo-pavimento-epossidico-garage": "epoxy-coverage-calculator",
+  "it/quanta-resina-epossidica-per-garage": "epoxy-floor-coverage-calculator"
 };
 
-const calculatorTypes = {
-  core: "general",
-  volume: "volume",
-  amount: "general",
-  coverage: "coverage",
-  costM2: "coverage",
-  floor: "garage-floor",
-  garageCost: "garage-floor",
-  garageAmount: "garage-floor"
-};
-
-// GSC 数据显示同一语言里多个意图重叠的页面在抢同一批搜索词，这里把它们并到一个主页面。
-// 值是合并目标的意图 key，被合并的旧地址会生成 301 跳转。
-// pt-BR 的 volume / amount 页已排在第 8 名左右，暂时保留。
-const mergedIntents = {
-  core: { de: "hub", fr: "hub", "pt-BR": "hub", es: "hub", it: "hub" },
-  volume: { de: "hub", fr: "hub", es: "hub", it: "hub" },
-  amount: { de: "hub", fr: "hub", es: "hub", it: "hub" },
-  garageCost: { de: "costM2", fr: "costM2", "pt-BR": "costM2", es: "costM2", it: "costM2" },
-  garageAmount: { de: "floor", fr: "floor", "pt-BR": "floor", es: "floor", it: "floor" }
-};
-
-function isActiveIntent(localeCode, key) {
-  return !mergedIntents[key]?.[localeCode];
-}
-
-function slugFor(localeCode, key) {
-  return intentGroups.find((group) => group.key === key).byLocale[localeCode];
-}
+const retiredMultilingualPresets = Object.fromEntries(
+  Object.keys(retiredMultilingualRedirects)
+    .filter((slug) => slug === "de" || slug.startsWith("de/") || slug === "it" || slug.startsWith("it/"))
+    .map((slug) => [slug, { unit: "metric" }])
+);
 
 export function createMultilingualRedirects() {
-  const redirects = {};
-  for (const [key, targets] of Object.entries(mergedIntents)) {
-    for (const [localeCode, targetKey] of Object.entries(targets)) {
-      redirects[slugFor(localeCode, key)] = slugFor(localeCode, targetKey);
-    }
-  }
-  return redirects;
+  return { ...retiredMultilingualRedirects };
 }
 
-// 用量（每 m²）页的直接答案：1 m² × 1 mm = 1 L，按常见密度 1.1 kg/L 换算重量。
-const coverageThicknesses = [0.5, 1, 2, 3];
-const coverageAnswers = {
-  de: {
-    title: "Epoxidharz Verbrauch pro m²: ca. 1,1 kg je mm Schichtdicke",
-    description:
-      "Epoxidharz-Verbrauch: 1 Liter (ca. 1,1 kg) pro m² und mm Schichtdicke. Tabelle nach Schichtdicke plus Rechner für Liter, Reserve und Kosten deiner Fläche.",
-    answerHeading: "Wie viel Epoxidharz braucht man pro m²?",
-    answer:
-      "Pro Millimeter Schichtdicke braucht man 1 Liter Epoxidharz je Quadratmeter, also etwa 1,1 kg, weil die Dichte meist bei 1,1 bis 1,2 kg/L liegt. 1 Liter reicht damit für etwa 2 m² bei 0,5 mm, 1 m² bei 1 mm und 0,5 m² bei 2 mm. Plane 10–15 % Reserve für Verluste und Saugfähigkeit ein.",
-    headers: ["Schichtdicke", "Liter pro m²", "kg pro m² (≈1,1 kg/L)", "m² pro Liter"],
-    note: "Rohwerte ohne Reserve. Bei Bodenbeschichtungen und Epoxidfarben gilt der Verbrauch aus dem technischen Datenblatt des Herstellers."
-  },
-  fr: {
-    title: "Quantité de résine époxy par m² : 1 litre par mm d’épaisseur",
-    description:
-      "Consommation de résine époxy : 1 litre (≈1,1 kg) par m² et par mm d’épaisseur. Tableau par épaisseur et calculateur des litres, de la marge et du prix pour votre surface.",
-    answerHeading: "Quelle quantité de résine époxy par m² ?",
-    answer:
-      "Chaque millimètre d’épaisseur consomme 1 litre de résine époxy par mètre carré, soit environ 1,1 kg, car la densité se situe généralement entre 1,1 et 1,2 kg/L. 1 litre couvre donc environ 2 m² à 0,5 mm, 1 m² à 1 mm et 0,5 m² à 2 mm. Ajoutez 10 à 15 % de marge pour les pertes et l’absorption.",
-    headers: ["Épaisseur", "Litres par m²", "kg par m² (≈1,1 kg/L)", "m² par litre"],
-    note: "Valeurs brutes, sans marge. Pour les peintures et revêtements de sol époxy, suivez la consommation indiquée sur la fiche technique du fabricant."
-  },
-  "pt-BR": {
-    title: "Rendimento da resina epóxi por m²: 1 kg e 1 litro",
-    description:
-      "Veja quantos m² rende 1 kg de resina epóxi em uma ou duas demãos. Consulte a tabela por espessura e calcule quantos litros comprar com margem para perdas.",
-    answerHeading: "1 kg de resina epóxi rende quantos m²?",
-    answer:
-      "Em pintura lisa de piso com Sikafloor-264, 1 kg da mistura rende cerca de 3,3 a 4,0 m² em uma demão ou 1,7 a 2,0 m² em duas demãos, sem contar primer e perdas. Se você calcula pela espessura, 1 litro cobre 1 m² a 1 mm. Nessa espessura, 1 kg cobre cerca de 0,91 m² com densidade de 1,1 kg/L.",
-    headers: ["Espessura", "Litros por m²", "Kg por m² (≈1,1 kg/L)", "m² por litro"],
-    note: "Valores brutos, sem sobra. Tintas e revestimentos epóxi para piso seguem o rendimento da ficha técnica do fabricante."
-  },
-  es: {
-    title: "¿Cuánto cubre 1 litro de resina epoxi? Rendimiento por m²",
-    description:
-      "1 litro de resina epoxi cubre 2 m² a 0,5 mm, 1 m² a 1 mm y 0,5 m² a 2 mm. Calcula cuántos litros necesitas para tu superficie, con margen para pérdidas.",
-    answerHeading: "¿Cuántos metros cuadrados cubre 1 litro de resina epoxi?",
-    answer:
-      "En una capa uniforme, 1 litro de resina epoxi cubre 2 m² a 0,5 mm de espesor, 1 m² a 1 mm o 0,5 m² a 2 mm, antes de pérdidas. Para calcular los litros, multiplica los m² por los mm de espesor. Si vas a pintar un suelo y la ficha indica un rendimiento por capa, usa ese dato en la calculadora.",
-    headers: ["Espesor", "Litros por m²", "Kg por m² (≈1,1 kg/L)", "m² por litro"],
-    note: "Valores brutos, sin margen. Las pinturas y recubrimientos epoxi para suelos se calculan con el rendimiento de la ficha técnica del fabricante."
-  },
-  it: {
-    title: "Consumo resina epossidica al m²: 1,1 kg per mm di spessore",
-    description:
-      "Consumo della resina epossidica: 1 litro (≈1,1 kg) al m² per ogni mm di spessore. Tabella per spessore e calcolatore di litri, margine e costo per la tua superficie.",
-    answerHeading: "Quanta resina epossidica serve al m²?",
-    answer:
-      "Ogni millimetro di spessore richiede 1 litro di resina epossidica per metro quadrato, cioè circa 1,1 kg, perché la densità è in genere tra 1,1 e 1,2 kg/L. 1 litro copre quindi circa 2 m² a 0,5 mm, 1 m² a 1 mm e 0,5 m² a 2 mm. Aggiungi un margine del 10–15% per perdite e assorbimento.",
-    headers: ["Spessore", "Litri al m²", "kg al m² (≈1,1 kg/L)", "m² per litro"],
-    note: "Valori grezzi, senza margine. Per pitture e rivestimenti epossidici per pavimenti vale il consumo indicato nella scheda tecnica del produttore."
-  }
-};
-
-// ---- 第 1 阶段：按 GSC 实际搜索词补充的内容（目前只有 pt-BR 和 fr）----
-const numberIn = (locale) => (value, digits = 2) =>
-  new Intl.NumberFormat(locale.numberLocale, { maximumFractionDigits: digits }).format(value);
-
-// 常见透明环氧密度约 1.1 kg/L，用于“1 kg 能刷多少 m²”换算
-const typicalDensity = 1.1;
-
-function kgCoverageTable(locale, copy) {
-  const format = numberIn(locale);
-  return {
-    headers: copy.headers,
-    rows: coverageThicknesses.map((mm) => [
-      `${format(mm, 1)} mm`,
-      `${format(1 / (typicalDensity * mm), 2)} m²`,
-      `${format(typicalDensity * mm, 2)} kg`
-    ]),
-    note: copy.note
-  };
-}
-
-const localeExtras = {
-  "pt-BR": {
-    coverage: (locale) => [
-      {
-        title: "Rendimento de 1 kg por espessura",
-        body:
-          "Depende da espessura e da densidade do produto. Com a densidade típica de 1,1 kg/L, 1 kg equivale a cerca de 0,9 litro: rende perto de 1,8 m² com 0,5 mm, 0,9 m² com 1 mm e 0,45 m² com 2 mm. Se a ficha técnica indicar outra densidade, divida o peso por ela para obter os litros.",
-        table: kgCoverageTable(locale, {
-          headers: ["Espessura", "m² por kg (≈1,1 kg/L)", "kg por m²"],
-          note: "Valores brutos, sem sobra. Resinas com carga mineral costumam ser mais densas: use a densidade da ficha técnica."
-        })
-      },
-      {
-        title: "Como a calculadora chega ao valor recomendado",
-        points: [
-          "Volume bruto (L) = área (m²) × espessura (mm). Exemplo: 10 m² com 1 mm = 10 L.",
-          "Depois ela soma a sobra que você informar (10% por padrão) e mais 4% para bordas e escorrimento em camadas de até cerca de 3 mm, ou 6% em camadas mais grossas.",
-          "No exemplo, 10 L + 10% + 4% = 11,4 L. Arredonde para o tamanho de kit imediatamente acima.",
-          "Piso epóxi segue outra conta: use o rendimento por demão da ficha técnica na calculadora de piso."
-        ],
-        cards: [
-          {
-            title: "Calculadora de piso epóxi",
-            text: "Para piso: quantidade por área, número de demãos e rendimento do fabricante.",
-            slug: "pt-br/calculadora-piso-epoxi"
-          },
-          {
-            title: "Calculadora de volume de resina epóxi",
-            text: "Para moldes, peças e cavidades: volume em litros pelo comprimento, largura e profundidade.",
-            slug: "pt-br/calculadora-volume-resina-epoxi"
-          }
-        ]
-      }
-    ],
-    floor: (locale) => {
-      const format = numberIn(locale);
-      const rate = 8;
-      const coats = 2;
-      const waste = 1.07;
-      return [
-        {
-          title: "Quanto de resina epóxi para piso por m²?",
-          body:
-            "No piso, o consumo vem do rendimento por demão informado pelo fabricante, e não só da espessura. Tintas e revestimentos epóxi costumam indicar entre 0,15 e 0,6 kg/m² por demão, e o primer fica em geral entre 0,15 e 0,3 kg/m². Sistemas autonivelantes de 2 a 3 mm consomem bem mais: multiplique a espessura em mm pela densidade da ficha técnica.",
-          table: {
-            headers: ["Área", `${coats} demãos a ${rate} m²/L`, "Com 7% de sobra"],
-            rows: [18, 30, 50].map((area) => [
-              `${area} m²`,
-              `${format((area * coats) / rate, 1)} L`,
-              `${format(((area * coats) / rate) * waste, 1)} L`
-            ]),
-            note: `${rate} m²/L é só um exemplo de rendimento. Troque pelo valor da ficha técnica do seu produto na calculadora acima.`
-          }
-        },
-        {
-          title: "Como calcular o investimento em piso epóxi",
-          points: [
-            "Quantidade = área × número de demãos ÷ rendimento por demão (m² por litro ou por kg).",
-            "Custo do material = quantidade × preço do litro ou do kg. A calculadora acima faz essa conta com o preço que você informar.",
-            "Some à parte o primer, o preparo do concreto (lixamento ou fresagem) e, se for contratar, a mão de obra: esses itens não entram no cálculo do material.",
-            "Exemplo: 18 m², 2 demãos e rendimento de 8 m²/L dão 4,5 L; com 7% de sobra, cerca de 4,8 L."
-          ],
-          cards: [
-            {
-              title: "Preço do piso epóxi por m²",
-              text: "Compare o custo por m² a partir do preço do litro e da espessura aplicada.",
-              slug: "pt-br/preco-piso-epoxi-m2"
-            }
-          ]
-        }
-      ];
-    }
-  },
-  fr: {
-    coverage: (locale) => [
-      {
-        title: "Combien de couches de résine époxy faut-il ?",
-        body:
-          "Divisez l’épaisseur totale visée par l’épaisseur maximale par couche indiquée sur la fiche technique, puis arrondissez au nombre entier supérieur. Exemple : 6 mm au total avec 3 mm maximum par couche, soit 2 couches.",
-        points: [
-          "Plateau en bois : une fine couche de bouche-pores pour fermer le bois, puis une ou plusieurs couches de finition.",
-          "Résine de revêtement : couches minces, souvent de l’ordre de 1,5 à 3 mm. Ne dépassez jamais le maximum de la fiche.",
-          "Résine de coulée : couches bien plus épaisses, souvent plusieurs centimètres, limitées par l’échauffement.",
-          "Le calculateur ci-dessus donne la quantité totale : répartissez-la ensuite entre les couches."
-        ]
-      },
-      {
-        title: "Quelle est la densité de la résine époxy ?",
-        body:
-          "La plupart des résines époxy transparentes ont une densité d’environ 1,1 à 1,2 kg/L. Pour passer des litres aux kilos, multipliez par la densité de la fiche technique : 1 kg correspond donc à environ 0,9 L, soit près de 0,9 m² à 1 mm d’épaisseur.",
-        table: kgCoverageTable(locale, {
-          headers: ["Épaisseur", "m² par kg (≈1,1 kg/L)", "kg par m²"],
-          note: "Valeurs brutes, sans marge. Les résines chargées sont plus denses : utilisez la densité de la fiche technique."
-        }),
-        cards: [
-          {
-            title: "Tableau de dosage résine / durcisseur",
-            text: "Quantités de A et de B en ml pour les rapports 1:1, 2:1 et 3:1.",
-            slug: "fr"
-          }
-        ]
-      }
-    ]
-  }
-};
-
-function extraSectionsFor(locale, key) {
-  const build = localeExtras[locale.code]?.[key];
-  return build ? { sections: build(locale) } : {};
-}
-
-const hubCardText = {
-  "pt-BR": {
-    volume: "Volume em litros para moldes, peças e cavidades.",
-    amount: "Quanta resina comprar, já com a sobra incluída.",
-    coverage: "Quantos litros por m² conforme a espessura: 1 L por m² a cada 1 mm.",
-    costM2: "Quanto custa o piso epóxi por m² a partir do preço do litro.",
-    floor: "Quantidade de resina para piso por área, demãos e rendimento."
-  },
-  fr: {
-    coverage: "Litres par m² selon l’épaisseur : 1 L par m² et par mm.",
-    costM2: "Prix au m² à partir du prix du litre et de l’épaisseur.",
-    floor: "Sol époxy : quantité selon la surface, le nombre de couches et le rendement."
-  }
-};
-
-const hubExtraSections = {
-  fr: (locale) => {
-    const format = numberIn(locale);
-    const ratios = [[1, 1], [2, 1], [3, 1]];
-    return [
-      {
-        title: "Tableau de dosage résine / durcisseur en ml",
-        body:
-          "Le rapport de mélange figure sur la fiche technique. S’il est donné en volume (1:1, 2:1, 3:1), utilisez le tableau ci-dessous. S’il est donné en poids, par exemple 100:45, pesez les deux composants : ne le convertissez pas en ml sans connaître leurs densités.",
-        table: {
-          headers: ["Mélange total", ...ratios.map(([a, b]) => `${a}:${b} (A + B)`)],
-          rows: [100, 250, 500, 1000].map((total) => [
-            `${format(total, 0)} ml`,
-            ...ratios.map(([a, b]) => `${format((total * a) / (a + b), 1)} + ${format((total * b) / (a + b), 1)} ml`)
-          ]),
-          note: "Valeurs arrondies au dixième de ml. Mesurez A et B dans des gobelets gradués séparés, puis mélangez soigneusement."
-        }
-      }
-    ];
-  }
-};
-
-// GSC（2026-09-07 至 10-04）：这些 pt-BR 页排在第 6–8 名，但几乎没有点击。
-// 这里只改搜索结果里显示的标题和描述，页面上的 H1 和正文不变。
-const searchSnippetOverrides = {
-  "pt-BR": {
-    volume: {
-      title: "Volume de resina epóxi: calcule os litros para moldes e peças",
-      description:
-        "Informe comprimento, largura e profundidade do molde, peça ou cavidade e veja o volume em litros, a quantidade para comprar com sobra e a divisão A/B do kit."
-    },
-    amount: {
-      title: "Quanta resina epóxi preciso? Calcule a compra com sobra",
-      description:
-        "Não compre resina a menos nem a mais: informe as medidas e a calculadora mostra o volume bruto, quanto comprar com sobra para perdas e bordas, e o custo."
-    },
-    floor: {
-      title: "Calculadora de piso epóxi: quantidade e investimento por m²",
-      description:
-        "Calcule quantos litros de tinta ou resina epóxi o piso precisa por área, demãos e rendimento do fabricante, com sobra e custo do material. Exemplo: 18 m² ≈ 4,8 L."
-    }
-  }
-};
-
-function coverageAnswerFields(locale) {
-  const copy = coverageAnswers[locale.code];
-  const format = (value, digits) =>
-    new Intl.NumberFormat(locale.numberLocale, { maximumFractionDigits: digits }).format(value);
-  return {
-    title: copy.title,
-    description: copy.description,
-    answerHeading: copy.answerHeading,
-    answer: copy.answer,
-    answerTable: {
-      headers: copy.headers,
-      rows: coverageThicknesses.map((mm) => [
-        `${format(mm, 1)} mm`,
-        `${format(mm, 1)} L`,
-        `${format(mm * 1.1, 2)} kg`,
-        `${format(1 / mm, 2)} m²`
-      ]),
-      note: copy.note
-    }
-  };
-}
-
-function localePageMeta(locale, intentKey) {
-  return {
-    locale: locale.code,
-    htmlLang: locale.htmlLang,
-    languageName: locale.name,
-    defaultUnit: locale.defaultUnit,
-    currency: locale.currency,
-    numberLocale: locale.numberLocale,
-    priceUnit: locale.priceUnit,
-    ui: locale.ui,
-    nav: locale.nav,
-    footerNav: locale.footerNav,
-    brandTagline: locale.brandTagline,
-    localeRootSlug: locale.prefix,
-    generalFaq: locale.generalFaq,
-    checklist: locale.checklist,
-    hreflangGroup: intentKey,
-    lastmod: waveLastmod
-  };
-}
-
-function makeRelated(localeCode, currentKey) {
-  const current = slugFor(localeCode, currentKey);
-  return intentGroups
-    .filter((group) => group.key === "hub" || isActiveIntent(localeCode, group.key))
-    .map((group) => group.byLocale[localeCode])
-    .filter((slug) => slug !== current);
-}
-
-function localizedCalculatorSpec(locale, key, values) {
-  const [title, h1, primaryKeyword, angle] = values;
-  const isFloor = ["floor", "garageCost", "garageAmount"].includes(key);
-  const isCost = key === "costM2" || key === "garageCost";
-  const unitPhrase = locale.code === "de" ? "m², cm, Liter und Euro" : locale.code === "pt-BR" ? "m², cm, litros e reais" : locale.code === "es" ? "m², cm, litros y euros" : locale.code === "it" ? "m², cm, litri ed euro" : "m², cm, litres et euros";
-  const slug = intentGroups.find((group) => group.key === key).byLocale[locale.code];
-  const support = localizedSpecs[locale.code];
-  const siblingTerms = Object.entries(support)
-    .filter(([siblingKey]) => siblingKey !== key)
-    .slice(0, 3)
-    .map(([, sibling]) => sibling[2]);
-
-  const introByLocale = {
-    de: `Plane ${angle} mit ${unitPhrase}: Maße eingeben und sofort Rohmenge, Kaufmenge mit Reserve und Kosten sehen.`,
-    fr: `Calculez ${angle} avec ${unitPhrase} : saisissez vos mesures et voyez tout de suite le volume brut, la quantité à acheter avec marge et le coût.`,
-    "pt-BR": `Calcule ${angle} com ${unitPhrase}: informe as medidas e veja na hora o volume bruto, a quantidade para comprar com sobra e o custo.`,
-    es: `Calcula ${angle} con ${unitPhrase}: introduce las medidas y ve al momento el volumen bruto, la cantidad a comprar con margen y el coste.`,
-    it: `Calcola ${angle} con ${unitPhrase}: inserisci le misure e vedi subito il volume grezzo, la quantità da acquistare con margine e il costo.`
-  };
-
-  const bulletsByLocale = {
-    de: [
-      isFloor ? "Plant Bodenflächen über Fläche, Schichten und Hersteller-Reichweite." : "Trennt Rohvolumen von einer realistischen Bestellmenge.",
-      isCost ? "Hilft, Kosten nach Fläche und Literpreis vor dem Kauf zu prüfen." : "Zeigt Reserve, Teileplanung und Budget in einem Ablauf.",
-      "Runde die Kaufmenge auf die nächste erhältliche Packungsgröße auf, statt genau die Rohmenge zu kaufen."
-    ],
-    fr: [
-      isFloor ? "Planifie un sol à partir de la surface, des couches et du rendement fabricant." : "Sépare le volume brut de la quantité réellement à acheter.",
-      isCost ? "Aide à estimer le prix selon la surface et le prix au litre." : "Affiche marge, estimation et budget dans le même parcours.",
-      "Arrondissez la quantité au format de kit disponible supérieur plutôt que d’acheter le volume brut exact."
-    ],
-    "pt-BR": [
-      isFloor ? "Planeja piso por área, demãos e rendimento informado pelo fabricante." : "Separa volume bruto da quantidade realista para comprar.",
-      isCost ? "Ajuda a estimar preço por área e preço por litro." : "Mostra sobra, divisão do kit e custo em um único fluxo.",
-      "Arredonde a compra para o próximo tamanho de kit disponível, em vez de comprar o volume bruto exato."
-    ],
-    es: [
-      isFloor ? "Planifica suelo por superficie, capas y rendimiento del fabricante." : "Separa volumen bruto de cantidad realista de compra.",
-      isCost ? "Ayuda a estimar precio por superficie y precio por litro." : "Muestra margen, división del kit y coste en el mismo flujo.",
-      "Redondea la compra al siguiente tamaño de kit disponible en lugar de comprar el volumen bruto exacto."
-    ],
-    it: [
-      isFloor ? "Pianifica il pavimento con superficie, strati e resa del produttore." : "Separa volume grezzo e quantità realistica da acquistare.",
-      isCost ? "Aiuta a stimare prezzo per superficie e prezzo al litro." : "Mostra margine, divisione del kit e costo nello stesso flusso.",
-      "Arrotonda l’acquisto alla confezione disponibile successiva invece di comprare il volume grezzo esatto."
-    ]
-  };
-
-  const howToByLocale = {
-    de: [
-      "Miss die Innenmaße oder die tatsächliche Beschichtungsfläche.",
-      isFloor ? "Trage Schichten und Hersteller-Reichweite ein, nicht nur die Garagengröße." : "Nutze die geplante fertige Tiefe oder Schichtdicke.",
-      "Lass die Reserve sichtbar, damit du Rohmenge und Kaufmenge vergleichen kannst.",
-      "Prüfe am Ende Harztyp, Schichtdicke und Datenblatt des Produkts."
-    ],
-    fr: [
-      "Mesurez les dimensions intérieures ou la surface réellement couverte.",
-      isFloor ? "Saisissez les couches et le rendement fabricant, pas seulement la taille du garage." : "Utilisez la profondeur ou l’épaisseur finale prévue.",
-      "Gardez la marge visible pour comparer volume brut et quantité d’achat.",
-      "Vérifiez ensuite le type de résine, l’épaisseur maximale et la fiche produit."
-    ],
-    "pt-BR": [
-      "Meça as dimensões internas ou a área real de aplicação.",
-      isFloor ? "Informe demãos e rendimento do fabricante, não só o tamanho da garagem." : "Use a profundidade ou espessura final planejada.",
-      "Mantenha a sobra visível para comparar volume bruto e compra real.",
-      "No fim, confira tipo de resina, espessura máxima e ficha do produto."
-    ],
-    es: [
-      "Mide dimensiones interiores o superficie real de aplicación.",
-      isFloor ? "Introduce capas y rendimiento del fabricante, no solo el tamaño del garaje." : "Usa la profundidad o el espesor final previsto.",
-      "Mantén visible el margen para comparar volumen bruto y compra real.",
-      "Al final revisa tipo de resina, grosor máximo y ficha del producto."
-    ],
-    it: [
-      "Misura dimensioni interne o superficie reale da coprire.",
-      isFloor ? "Inserisci strati e resa del produttore, non solo la dimensione del garage." : "Usa profondità o spessore finale previsto.",
-      "Mantieni visibile il margine per confrontare volume grezzo e acquisto reale.",
-      "Alla fine verifica tipo di resina, spessore massimo e scheda prodotto."
-    ]
-  };
-
-  const mistakesByLocale = {
-    de: [
-      "Außenmaße statt Innenmaße verwenden.",
-      isFloor ? "Eine Bodenbeschichtung wie einen Holz-Guss berechnen." : "Die Rohmenge ohne Reserve als Einkaufsmenge behandeln.",
-      "Ein Harz kaufen, bevor maximale Schichtdicke und Einsatzbereich geprüft sind."
-    ],
-    fr: [
-      "Mesurer l’extérieur du moule au lieu du volume utile.",
-      isFloor ? "Calculer un sol comme une coulée de menuiserie." : "Acheter le volume brut sans marge.",
-      "Choisir une résine avant de vérifier l’épaisseur maximale et l’usage prévu."
-    ],
-    "pt-BR": [
-      "Usar medida externa do molde em vez do volume interno.",
-      isFloor ? "Calcular piso como se fosse uma peça de madeira com resina." : "Comprar só o volume bruto sem sobra.",
-      "Comprar resina antes de conferir aplicação e espessura máxima."
-    ],
-    es: [
-      "Usar medida exterior del molde en vez del volumen interior.",
-      isFloor ? "Calcular un suelo como si fuera una pieza de madera con resina." : "Comprar solo el volumen bruto sin margen.",
-      "Comprar resina antes de revisar uso y grosor máximo."
-    ],
-    it: [
-      "Usare misure esterne dello stampo invece del volume interno.",
-      isFloor ? "Calcolare un pavimento come una colata per legno." : "Comprare solo il volume grezzo senza margine.",
-      "Comprare resina prima di verificare uso e spessore massimo."
-    ]
-  };
-
-
-  const descriptionByLocale = {
-    de: `${h1}: Menge, Verbrauch, Reserve und Kosten mit metrischen Einheiten planen, bevor du Epoxidharz kaufst.`,
-    fr: `${h1} : estimez quantité, marge, volume et prix avec des unités métriques avant d’acheter la résine époxy.`,
-    "pt-BR": `${h1}: estime quantidade, sobra, volume e custo com medidas métricas antes de comprar resina epóxi.`,
-    es: `${h1}: estima cantidad, margen, volumen y coste con unidades métricas antes de comprar resina epoxi.`,
-    it: `${h1}: stima quantità, margine, volume e costo con unità metriche prima di comprare resina epossidica.`
-  };
-
-  return {
-    slug,
-    title,
-    h1,
-    description: descriptionByLocale[locale.code],
-    eyebrow: title,
-    intro: introByLocale[locale.code],
-    primaryKeyword,
-    supportingKeywords: [angle, ...siblingTerms],
-    calculatorType: calculatorTypes[key],
-    bullets: bulletsByLocale[locale.code],
-    howTo: howToByLocale[locale.code],
-    mistakes: mistakesByLocale[locale.code],
-    faq: [],
-    related: makeRelated(locale.code, key),
-    note: locale.ui.fieldNote,
-    compareLabel: title,
-    resultEyebrow: locale.ui.resultEyebrow,
-    ...(key === "coverage" ? coverageAnswerFields(locale) : {}),
-    ...extraSectionsFor(locale, key),
-    ...searchSnippetOverrides[locale.code]?.[key],
-    ...localePageMeta(locale, key)
-  };
-}
-
-function hubSections(locale) {
-  const cards = intentGroups
-    .filter((group) => group.key !== "hub" && isActiveIntent(locale.code, group.key))
-    .map((group) => {
-      const spec = localizedSpecs[locale.code][group.key];
-      return {
-        title: spec[0],
-        text: hubCardText[locale.code]?.[group.key] || spec[3],
-        slug: group.byLocale[locale.code]
-      };
-    });
-
-  const sectionCopy = {
-    de: {
-      choose: "Wähle zuerst die echte Aufgabe",
-      body:
-        "Ein Garagenboden, eine dünne Beschichtung und ein Volumenguss brauchen unterschiedliche Eingaben. Wähle den Rechner, der zu deinem Projekt passt.",
-      trust: "Metrische Planung statt US-Standardwerte",
-      trustBody:
-        "Die lokalen Seiten starten mit cm, m², Litern und Euro. So passen die Rechner besser zu europäischen Produktlisten und Angeboten."
-    },
-    fr: {
-      choose: "Choisir d’abord la vraie tâche",
-      body:
-        "Un sol de garage, une couche fine et un volume de coulée ne se calculent pas de la même manière. Choisissez le calculateur adapté à votre projet.",
-      trust: "Planification métrique, pas une traduction brute",
-      trustBody:
-        "Les pages partent des cm, m², litres et euros pour mieux correspondre aux fiches produits et aux devis locaux."
-    },
-    "pt-BR": {
-      choose: "Escolha primeiro o trabalho real",
-      body:
-        "Piso de garagem, revestimento fino e volume de molde usam dados diferentes. Escolha a calculadora que combina com o seu projeto.",
-      trust: "Planejamento métrico para compra local",
-      trustBody:
-        "As páginas usam cm, m², litros e reais para combinar melhor com anúncios, orçamentos e fichas de produto no Brasil."
-    },
-    es: {
-      choose: "Elige primero la tarea real",
-      body:
-        "Un suelo de garaje, una capa fina y un volumen de molde no se calculan igual. Elige la calculadora que encaja con tu proyecto.",
-      trust: "Planificación métrica, no traducción literal",
-      trustBody:
-        "Las páginas usan cm, m², litros y euros para encajar mejor con fichas técnicas, compras y presupuestos locales."
-    },
-    it: {
-      choose: "Scegli prima il lavoro reale",
-      body:
-        "Un pavimento garage, un rivestimento sottile e un volume da stampo non si calcolano allo stesso modo. Scegli il calcolatore adatto al tuo progetto.",
-      trust: "Pianificazione metrica, non traduzione letterale",
-      trustBody:
-        "Le pagine usano cm, m², litri ed euro per adattarsi meglio a schede tecniche, acquisti e preventivi locali."
-    }
-  };
-
-  const copy = sectionCopy[locale.code];
-  return [
-    { title: copy.choose, body: copy.body, cards },
-    { title: copy.trust, body: copy.trustBody, points: locale.checklist }
-  ];
-}
-
-// 语言首页同时就是该语言的通用计算器（原 core 页并入这里），下面再列出其余专用计算器。
-function createHubPage(locale, calculatorPage) {
-  const core = localizedCalculatorSpec(locale, "core", localizedSpecs[locale.code].core);
-  const [toolSection] = hubSections(locale);
-  return calculatorPage({
-    ...core,
-    slug: locale.prefix,
-    title: locale.hub.title,
-    h1: locale.hub.h1,
-    description: locale.hub.description,
-    eyebrow: locale.name,
-    intro: locale.hub.intro,
-    heroActions: intentGroups
-      .filter((group) => ["coverage", "costM2", "floor"].includes(group.key))
-      .map((group) => ({
-        label: localizedSpecs[locale.code][group.key][0],
-        slug: group.byLocale[locale.code],
-        icon: { coverage: "📏", costM2: "💰", floor: "🏠" }[group.key]
-      })),
-    sections: [toolSection, ...(hubExtraSections[locale.code]?.(locale) || [])],
-    related: [],
-    ...localePageMeta(locale, "hub")
-  });
+export function createMultilingualRedirectPresets() {
+  return { ...retiredMultilingualPresets };
 }
 
 export function createMultilingualWave1Pages({ calculatorPage }) {
-  return wave1LocaleOrder.flatMap((localeCode) => {
-    const locale = locales[localeCode];
-    const calculatorPages = Object.entries(localizedSpecs[localeCode])
-      .filter(([key]) => isActiveIntent(localeCode, key))
-      .map(([key, values]) => calculatorPage(localizedCalculatorSpec(locale, key, values)));
-
-    return [createHubPage(locale, calculatorPage), ...calculatorPages];
+  return wave1LocaleOrder.map((localeCode) => {
+    const loc = activeLocales[localeCode];
+    return calculatorPage({
+      slug: loc.slug,
+      title: loc.title,
+      h1: loc.h1,
+      description: loc.description,
+      eyebrow: loc.name,
+      intro: loc.intro,
+      primaryKeyword: loc.primaryKeyword,
+      supportingKeywords: loc.supportingKeywords,
+      calculatorType: "coating",
+      answerHeading: loc.answerHeading,
+      answer: loc.answer,
+      answerTable: loc.answerTable,
+      bullets: loc.bullets,
+      howTo: loc.howTo,
+      mistakes: loc.mistakes,
+      sections: loc.sections,
+      faq: loc.faq,
+      generalFaq: [],
+      checklist: [],
+      related: loc.related,
+      nextStepLinks: loc.nextStepLinks,
+      visual: loc.visual,
+      note: loc.ui.fieldNote,
+      compareLabel: loc.ui.compareEyebrow,
+      resultEyebrow: loc.ui.resultEyebrow,
+      locale: loc.code,
+      htmlLang: loc.htmlLang,
+      languageName: loc.name,
+      defaultUnit: loc.defaultUnit,
+      currency: loc.currency,
+      numberLocale: loc.numberLocale,
+      priceUnit: loc.priceUnit,
+      ui: loc.ui,
+      nav: loc.nav,
+      footerNav: loc.footerNav,
+      brandTagline: loc.brandTagline,
+      localeRootSlug: loc.slug,
+      lastmod: waveLastmod,
+      reviewedOn: waveLastmod
+    });
   });
 }
 
 export function createLanguageMarketCards() {
   return wave1LocaleOrder.map((localeCode) => {
-    const locale = locales[localeCode];
+    const loc = activeLocales[localeCode];
     return {
-      title: locale.hub.title,
-      text: locale.hub.description,
-      slug: locale.prefix
+      title: `${loc.name} · ${loc.h1}`,
+      text: loc.description,
+      slug: loc.slug
     };
   });
 }
 
-// 只给仍然存在的页面互相标注 hreflang；成员不足两个的组不输出。
-function alternatesForGroup(group) {
-  const alternates = {};
-  if (group.enSlug !== null) alternates.en = group.enSlug;
-  for (const localeCode of wave1LocaleOrder) {
-    if (group.key === "hub" || isActiveIntent(localeCode, group.key)) {
-      alternates[localeCode] = group.byLocale[localeCode];
-    }
-  }
-  if (Object.keys(alternates).length < 2) return null;
-  if (group.enSlug !== null) alternates["x-default"] = group.enSlug;
-  return alternates;
-}
+const coverageAlternates = {
+  en: "epoxy-coverage-calculator",
+  "pt-BR": activeLocales["pt-BR"].slug,
+  es: activeLocales.es.slug,
+  fr: activeLocales.fr.slug,
+  "x-default": "epoxy-coverage-calculator"
+};
 
 export function applyMultilingualAlternates(pages) {
-  const groupBySlug = new Map();
-
-  for (const group of intentGroups) {
-    const alternates = alternatesForGroup(group);
-    if (!alternates) continue;
-    for (const [hreflang, slug] of Object.entries(alternates)) {
-      if (hreflang !== "x-default") groupBySlug.set(slug, alternates);
-    }
-  }
-
-  return pages.map((page) => {
-    const alternates = groupBySlug.get(page.slug);
-    if (!alternates) return page;
-    return { ...page, alternates };
-  });
+  const coverageSlugs = new Set(Object.values(coverageAlternates));
+  return pages.map((page) => (coverageSlugs.has(page.slug) ? { ...page, alternates: coverageAlternates } : page));
 }

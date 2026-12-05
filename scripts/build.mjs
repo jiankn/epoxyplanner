@@ -153,7 +153,16 @@ function buildAssets() {
   copyFile(path.join(projectRoot, "src", "assets", "favicon.svg"), path.join(distRoot, "assets", "favicon.svg"));
   copyFile(path.join(projectRoot, "src", "assets", "favicon-32.png"), path.join(distRoot, "assets", "favicon-32.png"));
   copyFile(path.join(projectRoot, "src", "assets", "apple-touch-icon.png"), path.join(distRoot, "assets", "apple-touch-icon.png"));
+  copyFile(path.join(projectRoot, "src", "assets", "og-image.png"), path.join(distRoot, "assets", "og-image.png"));
   copyFile(path.join(projectRoot, "src", "assets", "logo.svg"), path.join(distRoot, "assets", "logo.svg"));
+  const imagesDir = path.join(projectRoot, "src", "assets", "images");
+  if (fs.existsSync(imagesDir)) {
+    for (const file of fs.readdirSync(imagesDir)) {
+      if (/\.(png|webp|jpg|jpeg|svg)$/i.test(file)) {
+        copyFile(path.join(imagesDir, file), path.join(distRoot, "assets", "images", file));
+      }
+    }
+  }
   return assets;
 }
 

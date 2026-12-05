@@ -245,10 +245,5 @@ export function applyReviewImprovements(page) {
       points: ["Each published kit size is tied to its precise product and manufacturer source. Choosing it changes the purchasing table. Enter separately confirmed casting limits and A/B ratio.", "Countertop models sum non-overlapping areas, subtract the opening and add the chosen vertical faces. Mold batches sum measured capacity × count for each size.", "Translated labels retain the same internal inputs. Product inputs, unit conversions, examples and old-link presets are checked across the supported languages."]
     }]
   };
-  const floorSource = localFloorExample[page.slug];
-  if (floorSource) changes = { lastmod: floorSource.lastmod || reviewedOn, sections: [...page.sections, floorSource] };
-  const coverageSource = localizedCoverageExamples[page.slug];
-  if (coverageSource) changes = { lastmod: coverageSource.lastmod || revisedOn, sections: [coverageSource, ...page.sections] };
-  if (page.locale && page.locale !== "en" && page.pageType === "calculator" && !changes) changes = {};
   return changes ? { ...page, lastmod: reviewedOn, ...changes, reviewedOn: changes.lastmod || reviewedOn } : page;
 }

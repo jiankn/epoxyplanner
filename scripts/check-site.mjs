@@ -48,10 +48,10 @@ for (const page of pages) {
       if (target.hash && html.has(slug)) check(html.get(slug).includes(`id="${decodeURIComponent(target.hash.slice(1))}"`), `${name}: broken anchor ${href}`);
     }
   }
-  for (const [, src] of doc.matchAll(/<script[^>]*\bsrc="([^"]*)"/g)) {
+  for (const [, src] of doc.matchAll(/<(?:script|img)[^>]*\bsrc="([^"]*)"/g)) {
     if (src.startsWith("/")) {
-      check(fs.existsSync(path.join(dist, src)), `${name}: missing script ${src}`);
-      check(/\.[a-f0-9]{12}\.js$/.test(src), `${name}: script needs a content version`);
+      check(fs.existsSync(path.join(dist, src)), `${name}: missing asset ${src}`);
+      if (src.endsWith(".js")) check(/\.[a-f0-9]{12}\.js$/.test(src), `${name}: script needs a content version`);
     }
   }
   const hasAdCode = doc.includes("pagead2.googlesyndication.com");

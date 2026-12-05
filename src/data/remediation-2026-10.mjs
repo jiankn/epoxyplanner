@@ -9,8 +9,8 @@ export const remediationRedirects = {
   "round-epoxy-table-calculator": "table-top-epoxy-calculator",
   "bar-top-epoxy-calculator": "table-top-epoxy-calculator",
   "epoxy-flood-coat-calculator": "table-top-epoxy-calculator",
-  "pt-br/calculadora-volume-resina-epoxi": "pt-br",
-  "pt-br/quanta-resina-epoxi-preciso": "pt-br"
+  "pt-br/calculadora-volume-resina-epoxi": "pt-br/consumo-resina-epoxi-por-m2",
+  "pt-br/quanta-resina-epoxi-preciso": "pt-br/consumo-resina-epoxi-por-m2"
 };
 
 export const redirectPresets = {
@@ -158,30 +158,14 @@ function improvePage(original) {
     if (["coverage", "surface"].includes(type)) page.calculatorType = "coating";
     if (["void-fill", "sphere", "cylinder", "cube"].includes(type)) page.supportsCount = true;
     if (locale !== "en") {
-      const copy = localCopy[locale];
-      const task = page.hreflangGroup === "costM2" ? "cost" : type === "coverage" ? "coverage" : type === "garage-floor" ? "floor" : "core";
-      if (task === "cost") {
-        page.calculatorType = "area-cost";
-        [page.title, page.h1] = costTitles[locale];
-        page.intro = plannerText(locale, "scope");
-        page.description = `${page.h1}. ${plannerText(locale, "scope")}`;
-        page.answer = undefined;
-        page.answerTable = undefined;
-        page.resultEyebrow = plannerText(locale, "areaCost");
-        page.statLabels = { ...page.statLabels, cost: plannerText(locale, "totalCost") };
-        page.compareLabel = plannerText(locale, "quantity");
-        page.ui = { ...page.ui, currentRecommendation: plannerText(locale, "areaCost") };
-      }
       page.formDefaults = {
-        length: task === "floor" ? 5 : 120, width: task === "floor" ? 4 : 60, depth: 1,
+        length: 120, width: 60, depth: 1,
         diameter: 10, depthRound: 0.5, surfaceArea: 10, thickness: 1, pricePerGallon: 28,
-        ...(task === "coverage" || task === "cost" ? { edgePct: 0 } : {}),
-        ...(task === "floor" ? { coats: 2, coverageRate: 8 } : {})
+        edgePct: 0
       };
-      const [exampleTitle, exampleBody] = copy[task];
-      appendSection(page, exampleTitle, task === "coverage" ? exampleBody : `${exampleBody} ${coverageLinks[locale]}`);
-      appendSection(page, copy.note, copy.detail);
-      page.measurement = { kind: ["coverage", "cost", "floor"].includes(task) ? "coating" : "rectangle", caption: metricDiagramCaptions[locale][task === "core" ? 0 : 1] };
+      if (metricDiagramCaptions[locale]) {
+        page.measurement = { kind: "coating", caption: metricDiagramCaptions[locale][1] };
+      }
       return page;
     }
     if (page.slug === "resin-coaster-calculator") {
@@ -252,19 +236,10 @@ function improvePage(original) {
       page.ui = { ...page.ui, calculatorHeading: "Enter quantity and price", standard: "Entered quantity budget", conservative: "Higher allowance budget", productFit: "Recommended quantity", currentRecommendation: "Material budget" };
       page.compareLabel = "Material budgets and quantity";
     }
-    if (["coaster", "mold", "dice", "sphere", "cylinder", "cube", "void-fill"].includes(page.calculatorType)) {
-      page.howTo = ["Choose inside geometry for a regular shape, or use a known cavity capacity where that mode is available.", "Set the number of identical pieces; the main quantity is the total batch, with a separate loss allowance.", "Check the raw quantity against a hand calculation or a product's published mixed capacity.", "Enter product ratio, limits and total kit mixed yield only when confirmed; purchase quantity is not a batch-mixing instruction."];
-    }
     const example = examples[page.slug];
     if (example) {
-      appendSection(page, ...example);
       const links = ["river", "deep-pour"].includes(type) ? [layerSource, ratioSource] : ["surface", "coverage"].includes(type) || page.calculatorType === "seal-coat" ? [coatingSource, ratioSource] : ["floor-cost", "converter", "pricing", "cost"].includes(page.calculatorType) ? undefined : [ratioSource];
-      if (links) {
-        const brandGuide = ["epoxy-calculator", "table-top-epoxy-calculator", "deep-pour-epoxy-calculator"].includes(page.slug)
-          ? " To compare kit sizes or cross-check an estimate, see the [epoxy resin calculators by brand](epoxy-resin-calculators-by-brand)."
-          : "";
-        appendSection(page, "Product data before mixing", "Use the exact product documentation for mixing basis, maximum layer depth, mixed batch volume and cure or recoat conditions. A dimensional estimate and a purchase allowance do not supply those material limits." + brandGuide, links);
-      }
+      appendSection(page, ...example, links);
       const kind = type === "river" ? "river" : ["coating", "seal-coat", "garage-floor"].includes(page.calculatorType) ? "coating" : page.calculatorType === "coaster" ? "round" : ["cube", "dice"].includes(page.calculatorType) ? "cube" : ["sphere", "cylinder"].includes(type) ? type : "rectangle";
       if (!["pricing", "cost", "floor-cost"].includes(page.calculatorType)) page.measurement = { kind, caption: diagramCaptions[kind] };
     }

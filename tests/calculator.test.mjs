@@ -183,3 +183,12 @@ test("film thickness converts wet to dry by volume solids and coverage by wet mi
   assert.throws(() => calculate("film-thickness", { surfaceArea: 400, wetFilm: 10, solidsPct: 120, coats: 1, wastePct: 0 }));
   assert.throws(() => calculate("film-thickness", { surfaceArea: 400, wetFilm: 10, solidsPct: 0, coats: 1, wastePct: 0 }));
 });
+
+test("general volume calculator supports sphere and cube shapes natively", () => {
+  const sphere = calculate("general", { unit: "metric", shape: "sphere", diameterSphere: 4, wastePct: 10 });
+  assert.ok(Math.abs(sphere.rawLiters - 0.03351032) < 1e-5);
+  assert.ok(Math.abs(sphere.recommendedLiters - 0.03686135) < 1e-5);
+  const cube = calculate("general", { unit: "metric", shape: "cube", sideLength: 4, wastePct: 12 });
+  assert.ok(Math.abs(cube.rawLiters - 0.064) < 1e-6);
+  assert.ok(Math.abs(cube.recommendedLiters - 0.07168) < 1e-6);
+});

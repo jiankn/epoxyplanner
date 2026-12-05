@@ -9,10 +9,21 @@ const FORM_TEMPLATES = {
   general: ({ page }) => `
     <div class="field-grid field-grid--two input-settings">
       ${unitToggle(page)}
-      ${shapeSelect("Shape", "shape", [
-        ["rectangle", "Rectangle"],
-        ["round", "Round"]
-      ])}
+      ${shapeSelect(
+        "Shape",
+        "shape",
+        page.compactEstimate
+          ? [
+              ["rectangle", "Rectangle"],
+              ["round", "Round"]
+            ]
+          : [
+              ["rectangle", "Rectangle"],
+              ["round", "Round / Cylinder"],
+              ["sphere", "Sphere"],
+              ["cube", "Cube"]
+            ]
+      )}
     </div>
     <div class="field-grid field-grid--three" data-group="rectangle">
       ${numberField("Length", "length", "48", "0.1")}
@@ -21,8 +32,15 @@ const FORM_TEMPLATES = {
     </div>
     <div class="field-grid field-grid--two is-hidden" data-group="round">
       ${numberField("Diameter", "diameter", "24", "0.1")}
-      ${numberField("Depth", "depthRound", "0.5", "0.01")}
+      ${numberField("Depth / height", "depthRound", "0.5", "0.01")}
     </div>
+    ${page.compactEstimate ? "" : `
+    <div class="field-grid field-grid--one is-hidden" data-group="sphere">
+      ${numberField("Diameter", "diameterSphere", "4", "0.1")}
+    </div>
+    <div class="field-grid field-grid--one is-hidden" data-group="cube">
+      ${numberField("Side length", "sideLength", "4", "0.1")}
+    </div>`}
     <div class="field-grid field-grid--two">${numberField("Waste buffer (%)", "wastePct", "8", "0.1")}${page.compactEstimate ? "" : priceField(page)}</div>
   `,
   coverage: ({ page }) => coatingForm(page),
@@ -419,7 +437,22 @@ function plainText(value = "") {
 }
 
 function hrefFor(slug) {
-  return slug ? `/${slug}/` : "/";
+  if (!slug) return "/";
+  const [pathPart, hashPart] = String(slug).split("#");
+  const base = pathPart ? `/${pathPart}/` : "/";
+  return hashPart ? `${base}#${hashPart}` : base;
+}
+
+function renderVisual(visual) {
+  if (!visual?.src) return "";
+  return `
+    <section class="section visual-section">
+      <figure class="visual-guide">
+        <img src="${escapeHtml(visual.src)}" width="${escapeHtml(visual.width || 1200)}" height="${escapeHtml(visual.height || 675)}" alt="${escapeHtml(visual.alt || "")}" loading="lazy" decoding="async" />
+        ${visual.caption ? `<figcaption>${escapeHtml(visual.caption)}</figcaption>` : ""}
+      </figure>
+    </section>
+  `;
 }
 
 function uiText(page, key, fallback) {
@@ -1281,6 +1314,7 @@ function renderPageBody(page, context) {
     return [
       renderHero(page),
       renderCalculator(page),
+      renderVisual(page.visual),
       renderMeasurement(page),
       renderAnswerBlock(page),
       page.sections ? renderInfoSections(page, pageMap) : "",
@@ -1298,6 +1332,7 @@ function renderPageBody(page, context) {
     return `
       ${renderHero(page)}
       ${page.embeddedCalculator ? renderCalculator({ ...page, ...page.embeddedCalculator }) : ""}
+      ${renderVisual(page.visual)}
       ${renderMeasurement(page)}
       <section class="section answer-section">
         <div class="answer-grid">
@@ -1323,6 +1358,7 @@ function renderPageBody(page, context) {
   return `
     ${renderHero(page)}
     ${page.quickCalculator ? renderCalculator({ ...page, ...page.quickCalculator }) : ""}
+    ${renderVisual(page.visual)}
     ${renderInfoSections(page, pageMap)}
     ${renderRelated(page, pageMap)}
   `;
@@ -1464,11 +1500,11 @@ function renderFooter(site, page = {}) {
           </nav>
         </div>
         <div class="site-footer__bottom">
-          <p class="footer-copy">&copy; ${new Date().getFullYear()} ${escapeHtml(site.name)}. All rights reserved.</p>
+          <p class="footer-copy">&copy; ${new Date().getFullYear()} ${escapeHtml(site.name)}. ${escapeHtml(uiText(page, "allRightsReserved", "All rights reserved."))}</p>
           <nav class="footer-legal">
-            <a href="/privacy/">Privacy</a>
-            <a href="/terms/">Terms</a>
-            <button type="button" class="footer-legal__button" data-cookie-open>Privacy choices</button>
+            <a href="/privacy/">${escapeHtml(uiText(page, "privacy", "Privacy"))}</a>
+            <a href="/terms/">${escapeHtml(uiText(page, "terms", "Terms"))}</a>
+            <button type="button" class="footer-legal__button" data-cookie-open>${escapeHtml(uiText(page, "privacyChoices", "Privacy choices"))}</button>
           </nav>
         </div>
       </div>
@@ -1476,25 +1512,29 @@ function renderFooter(site, page = {}) {
   `;
 }
 
-function renderPrivacyUi() {
+function renderPrivacyUi(page = {}) {
+  const closeLabel = uiText(page, "privacyModalClose", "Close privacy choices");
+  const disclosure = page?.ui?.privacyModalDisclosure
+    ? `<p class="cookie-modal__disclosure">${escapeHtml(page.ui.privacyModalDisclosure)}</p>`
+    : `<p class="cookie-modal__disclosure">If site consent controls are unavailable on this page, visit a <a href="/epoxy-calculator/#privacy-choices">calculator page's privacy choices</a>. Availability depends on your region and Google's message. You can also review <a href="https://optout.aboutads.info/" target="_blank" rel="noreferrer">industry advertising opt-outs</a>.</p>`;
   return `
     <div class="cookie-modal" id="privacy-choices" data-cookie-modal hidden>
-      <button class="cookie-modal__backdrop" type="button" aria-label="Close privacy choices" data-cookie-close></button>
+      <button class="cookie-modal__backdrop" type="button" aria-label="${escapeHtml(closeLabel)}" data-cookie-close></button>
       <section class="cookie-modal__panel" role="dialog" aria-modal="true" aria-labelledby="privacy-choices-title" tabindex="-1">
         <div class="cookie-modal__head">
           <div>
-            <p class="eyebrow">Privacy choices</p>
-            <h2 id="privacy-choices-title">Manage advertising privacy</h2>
+            <p class="eyebrow">${escapeHtml(uiText(page, "privacyModalEyebrow", "Privacy choices"))}</p>
+            <h2 id="privacy-choices-title">${escapeHtml(uiText(page, "privacyModalTitle", "Manage advertising privacy"))}</h2>
           </div>
-          <button class="cookie-modal__close" type="button" aria-label="Close privacy choices" data-cookie-close>&times;</button>
+          <button class="cookie-modal__close" type="button" aria-label="${escapeHtml(closeLabel)}" data-cookie-close>&times;</button>
         </div>
-        <p class="cookie-modal__intro">Where a Google consent message applies, you can reopen it to review providers and change or withdraw your site advertising choices. Google Ads Settings also lets you manage personalized Google advertising.</p>
+        <p class="cookie-modal__intro">${escapeHtml(uiText(page, "privacyModalIntro", "Where a Google consent message applies, you can reopen it to review providers and change or withdraw your site advertising choices. Google Ads Settings also lets you manage personalized Google advertising."))}</p>
         <div class="button-row cookie-modal__actions">
-          <button class="button" type="button" data-google-privacy hidden>Change site advertising consent</button>
-          <a class="button button--quiet" href="https://www.google.com/settings/ads" target="_blank" rel="noreferrer">Google Ads Settings</a>
-          <a class="button button--ghost" href="/privacy/">Privacy Policy</a>
+          <button class="button" type="button" data-google-privacy hidden>${escapeHtml(uiText(page, "privacyModalChange", "Change site advertising consent"))}</button>
+          <a class="button button--quiet" href="https://www.google.com/settings/ads" target="_blank" rel="noreferrer">${escapeHtml(uiText(page, "privacyModalAdsSettings", "Google Ads Settings"))}</a>
+          <a class="button button--ghost" href="/privacy/">${escapeHtml(uiText(page, "privacyModalPolicy", "Privacy Policy"))}</a>
         </div>
-        <p class="cookie-modal__disclosure">If site consent controls are unavailable on this page, visit a <a href="/epoxy-calculator/#privacy-choices">calculator page's privacy choices</a>. Availability depends on your region and Google's message. You can also review <a href="https://optout.aboutads.info/" target="_blank" rel="noreferrer">industry advertising opt-outs</a>.</p>
+        ${disclosure}
       </section>
     </div>
   `;
@@ -1535,13 +1575,13 @@ export function renderPage(page, context) {
     <meta property="og:type" content="${page.pageType === "guide" ? "article" : "website"}" />
     <meta property="og:url" content="${escapeHtml(canonical)}" />
     <meta property="og:site_name" content="${escapeHtml(site.name)}" />
-    <meta property="og:image" content="${site.origin}/assets/apple-touch-icon.png" />
-    <meta property="og:image:width" content="180" />
-    <meta property="og:image:height" content="180" />
+    <meta property="og:image" content="${site.origin}/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeHtml(page.title)}" />
     <meta name="twitter:description" content="${escapeHtml(page.description)}" />
-    <meta name="twitter:image" content="${site.origin}/assets/apple-touch-icon.png" />
+    <meta name="twitter:image" content="${site.origin}/assets/og-image.png" />
     <link rel="canonical" href="${escapeHtml(canonical)}" />
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png" />
@@ -1561,7 +1601,7 @@ export function renderPage(page, context) {
       ${page.reviewedOn ? `<p class="review-note">${escapeHtml(plannerText(page.locale, "updated"))} <time datetime="${escapeHtml(page.reviewedOn)}">${escapeHtml(new Intl.DateTimeFormat(page.numberLocale || "en-US", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${page.reviewedOn}T00:00:00Z`)))}</time> · <a href="/methodology/">${escapeHtml(plannerText(page.locale, "revision"))}</a></p>` : ""}
     </main>
     ${renderFooter(site, page)}
-    ${renderPrivacyUi()}
+    ${renderPrivacyUi(page)}
     <script type="module" src="/assets/site.js"></script>
     ${searchIndexUrl ? '<script type="module" src="/assets/site-search.js"></script>' : ""}
     ${calculatorScript}

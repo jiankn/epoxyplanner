@@ -1,3 +1,4 @@
+import { pvuvScript } from "../src/templates/analytics.mjs";
 import { HTML_ROUTES, REDIRECTS, REDIRECT_PRESETS } from "./_generated-routes.js";
 
 const CANONICAL_HOST = "epoxyplanner.com";
@@ -125,6 +126,7 @@ function notFoundHtml(pathname = "/") {
     <meta name="description" content="${c.desc}" />
     <link rel="canonical" href="${c.canonical}" />
     <link rel="stylesheet" href="/assets/site.css" />
+    ${pvuvScript}
   </head>
   <body>
     <main class="page-shell">

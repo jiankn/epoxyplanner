@@ -1,3 +1,4 @@
+import { pvuvScript } from "./analytics.mjs";
 import { toolText } from "../assets/tool-text.js";
 import { stockText, floorText, priceText } from "../assets/project-math.js";
 import { renderNavigation } from "./navigation.mjs";
@@ -1365,6 +1366,7 @@ export function renderEmbedPage(embed, context) {
     <link rel="canonical" href="${escapeHtml(pageUrl)}" />
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/assets/site.css" />
+    ${pvuvScript}
   </head>
   <body class="embed-body" data-page-type="embed">
     <main class="embed-shell">
@@ -1677,6 +1679,7 @@ export function renderPage(page, context) {
     <link rel="stylesheet" href="/assets/site.css" />
     ${page.allowAds !== false && (page.canonicalKey ?? page.slug) !== "epoxy-resin-calculators-by-brand" && (["calculator", "guide"].includes(page.pageType) || page.slug === "" || page.isLocaleHome) ? '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3562784107542460" crossorigin="anonymous"></script>' : ""}
     ${hasCheck || page.slug==="epoxy-resin-calculators-by-brand" || pageBody.includes('id="label-library"') ? '<link rel="stylesheet" href="/assets/checks.css" />' : ""}
+    ${pvuvScript}
     ${jsonLd(page, context)}
   </head>
   <body data-page-type="${escapeHtml(page.pageType)}" data-page-slug="${escapeHtml(page.slug)}" data-locale="${escapeHtml(page.locale || "en")}" data-has-calculator="${Boolean(page.pageType === "calculator" || page.quickCalculator || page.embeddedCalculator)}">
@@ -1717,6 +1720,7 @@ export function renderNotFound(site, searchIndexUrl, locale = "en", publishedSlu
     <link rel="canonical" href="${site.origin}/${canonicalPath}" />
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/assets/site.css" />
+    ${pvuvScript}
   </head>
   <body data-page-type="error" data-page-slug="404" data-locale="${escapeHtml(locale)}">
     ${renderHeader(site, pageStub, searchIndexUrl, publishedSlugs)}

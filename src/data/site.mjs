@@ -2103,6 +2103,7 @@ const basePages = [
         points: [
           "Information you choose to send by email, such as your name, email address, and message contents.",
           "Basic technical and server data that may be logged by the hosting provider, such as IP address, browser type, referrer, and request time.",
+          "We use PVUV.ai to count visits and see which pages people use.",
           "Technical information processed by Google advertising services, including cookies, IP address, device/browser information and advertising identifiers. Cloudflare may add a web analytics beacon to measure page visits and loading performance."
         ]
       },

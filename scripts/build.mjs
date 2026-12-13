@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { marker, fingerprint, indexablePaths } from "./indexnow-release.mjs";
 import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -199,6 +200,7 @@ async function main() {
   const assets = buildAssets();
   const searchIndexUrl = buildSearchIndex(pages);
   buildPages({ site, pages, renderPage, assets, searchIndexUrl });
+  writeFile(path.join(distRoot, marker), fingerprint(distRoot, indexablePaths(pages)));
   buildEmbeds({ site, pages, embeds, renderEmbedPage, assets });
   buildSitemaps({ site, pages, renderSitemapIndex, renderSitemapSection });
   const publishedSlugs = new Set(pages.map((page) => page.slug));

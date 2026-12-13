@@ -4,44 +4,32 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { site } from "../src/data/site.mjs";
+import { site, pages } from "../src/data/publication.mjs";
+import { changedPaths, fingerprint, indexablePaths, marker } from "./indexnow-release.mjs";
 
 const [oldDir, newDir] = process.argv.slice(2);
-
-function listPages(dir, base = dir) {
-  if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) return listPages(full, base);
-    return entry.name === "index.html" ? [path.relative(base, full)] : [];
-  });
-}
-
-const changed = listPages(newDir).filter((rel) => {
-  const oldFile = path.join(oldDir, rel);
-  return !fs.existsSync(oldFile) || fs.readFileSync(oldFile, "utf8") !== fs.readFileSync(path.join(newDir, rel), "utf8");
-});
+const paths = indexablePaths(pages);
+const changed = changedPaths(oldDir, newDir, paths);
 
 if (!changed.length) {
   console.log("IndexNow: no page content changed, skip.");
   process.exit(0);
 }
 
-const toUrl = (rel) => {
-  const dir = path.dirname(rel).split(path.sep).join("/");
-  return `${site.origin}/${dir === "." ? "" : `${dir}/`}`;
-};
-const urls = changed.map(toUrl);
+const urls = changed.map(route => site.origin + route);
 console.log(`IndexNow: ${urls.length} changed pages\n${urls.join("\n")}`);
 
-// 轮询第一个变化页面，线上内容与本次构建一致即视为部署完成（最多等 15 分钟）
-const probeUrl = urls[0];
-const expected = fs.readFileSync(path.join(newDir, changed[0]), "utf8");
+// Cloudflare rewrites HTML for email protection and analytics. Compare the build digest instead.
+const probeUrl = new URL(marker, site.origin);
+const expected = fingerprint(newDir, paths);
+if (fs.readFileSync(path.join(newDir, marker), "utf8") !== expected) {
+  throw new Error("IndexNow: inconsistent local release digest");
+}
 const deadline = Date.now() + 15 * 60 * 1000;
 let live = false;
 while (Date.now() < deadline) {
   try {
-    const res = await fetch(`${probeUrl}?indexnow=${Date.now()}`, { cache: "no-store" });
+    const res = await fetch(`${probeUrl}?indexnow=${Date.now()}`, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(15000) });
     if (res.ok && (await res.text()) === expected) {
       live = true;
       break;

@@ -3,12 +3,13 @@
 //       npm run indexnow -- <url> <url>   只提交指定 URL
 import { INDEXNOW_KEY } from "./indexnow-key.mjs";
 import { site, pages } from "../src/data/publication.mjs";
+import { indexablePaths } from "./indexnow-release.mjs";
 
 const host = new URL(site.origin).host;
 const args = process.argv.slice(2);
 const urlList = args.length
   ? args
-  : pages.map((page) => `${site.origin}/${page.slug ? `${page.slug}/` : ""}`);
+  : indexablePaths(pages).map(route => site.origin + route);
 
 const response = await fetch("https://api.indexnow.org/indexnow", {
   method: "POST",

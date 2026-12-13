@@ -1,3 +1,10 @@
+import { computeInstant, updateQuickLink } from "./instant.js";
+import { formatNumber, roundForInput } from "./number-format.js";
+import { toolText } from "./tool-text.js";
+import { stockNeedsDensity, stockCoverage, floorEstimate, priceEstimate } from "./project-math.js";
+import { downloadRows } from "./csv.js";
+import { floorCoating, garage, kitchen, river } from "./examples.js";
+import { updateMaterialPlan } from "./material-plan.js";
 import { FLOOR_BUDGET_EXAMPLE, FLOOR_COST_RATES, FLOOR_PRO_MINIMUM, floorCostRange } from "./floor-cost-rates.js";
 import { plannerText } from "./planner-text.js";
 import { planTotalBoatKits, TOTALBOAT_TABLETOP_KITS } from "./totalboat-tabletop-kits.js";
@@ -21,13 +28,6 @@ const NUMBER_FORMAT = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2
 });
 
-function formatNumber(value, digits = 2, numberLocale = "en-US") {
-  return new Intl.NumberFormat(numberLocale, {
-    maximumFractionDigits: digits,
-    minimumFractionDigits: value !== 0 && Math.abs(value) < 10 ? Math.min(digits, 1) : 0
-  }).format(value);
-}
-
 function formatMoney(value, locale = "en-US", currency = "USD") {
   if (!Number.isFinite(value)) return "Add price / gallon";
   return new Intl.NumberFormat(locale, {
@@ -37,9 +37,6 @@ function formatMoney(value, locale = "en-US", currency = "USD") {
   }).format(value);
 }
 
-function roundForInput(value) {
-  return Number.isFinite(value) ? String(Number(value.toFixed(6))) : "";
-}
 
 function toNumber(value) {
   const number = Number(value);
@@ -779,7 +776,15 @@ function createResultText({ locale = "en", numberLocale = "en-US", priceUnit = "
   };
 }
 
-function parseVolumeUnit(unit) {
+function parseVolumeUnit(unit, density) {
+  if (unit === "kilograms" || unit === "grams") {
+    const massPerLiter = density * (unit === "grams" ? 1000 : 1);
+    return {
+      toCubicInches: n => cubicInchesFromLiters(n / massPerLiter),
+      fromCubicInches: n => litersFromCubicInches(n) * massPerLiter,
+      label: unit === "grams" ? "g" : "kg"
+    };
+  }
   switch (unit) {
     case "gallons":
       return {
@@ -805,19 +810,21 @@ function parseVolumeUnit(unit) {
         fromCubicInches: (value) => litersFromCubicInches(value),
         label: "L"
       };
+    case "cm3":
     case "milliliters":
       return {
         toCubicInches: (value) => cubicInchesFromLiters(value / 1000),
         fromCubicInches: (value) => litersFromCubicInches(value) * 1000,
-        label: "mL"
+        label: unit === "cm3" ? "cm³" : "mL"
       };
     case "cubicInches":
-    default:
       return {
         toCubicInches: (value) => value,
         fromCubicInches: (value) => value,
         label: "cu in"
       };
+    default:
+      throw new Error("Choose a supported volume unit.");
   }
 }
 
@@ -937,12 +944,12 @@ function setFieldLabel(form, name, label) {
 function setSegmentLabels(form, unit) {
   const suffix = unit === "metric" ? "cm" : "in";
   form.querySelectorAll(".field--segment span").forEach((label, index) => {
-    label.textContent = `Segment ${index + 1} width (${suffix})`;
+    label.textContent = form.dataset.locale === "en" ? `Segment ${index + 1} width (${suffix})` : `${toolText(form.dataset.locale,"Width")} ${index+1} (${suffix})`;
   });
 }
 
 function convertLinearInputs(form, toUnit) {
-  const fields = ["length", "width", "depth", "depthRound", "diameter", "avgWidth", "maxDepth", ...Object.keys(COUNTERTOP_DIMENSIONS)];
+  const fields = ["length", "width", "depth", "depthRound", "diameter", "diameterSphere", "sideLength", "avgWidth", "maxDepth", ...Object.keys(COUNTERTOP_DIMENSIONS)];
   const factor = toUnit === "metric" ? CM_PER_INCH : 1 / CM_PER_INCH;
 
   fields.forEach((name) => {
@@ -1041,6 +1048,8 @@ function updateUnitLabels(form) {
       width: "Width",
       depth: "Depth",
       depthRound: "Depth",
+      diameterSphere: "Diameter",
+      sideLength: "Side length",
       diameter: "Diameter",
       avgWidth: "Average width",
       maxDepth: "Max layer depth"
@@ -1049,7 +1058,7 @@ function updateUnitLabels(form) {
 
   const labelMap = labelMaps[type] || labelMaps.default;
   Object.entries(labelMap).forEach(([name, baseLabel]) => {
-    setFieldLabel(form, name, `${baseLabel} (${linearSuffix})`);
+    setFieldLabel(form, name, `${toolText(form.dataset.locale,baseLabel)} (${linearSuffix})`);
   });
   setFieldLabel(form, "maxDepth", `${planningMessage({ locale: form.dataset.locale }, "maxDepth")} (${linearSuffix})`);
 
@@ -1061,7 +1070,7 @@ function serializeFields(container, data, { skipBudgetZones = false } = {}) {
   container.querySelectorAll("input, select, textarea").forEach((element) => {
     if (!element.name || element.disabled) return;
     if (skipBudgetZones && element.closest("[data-budget-zone]")) return;
-    data.fieldLabels[element.name] = element.closest(".field")?.querySelector("span")?.textContent || element.name;
+    data.fieldLabels[element.name] = element.closest(".field")?.querySelector("span")?.textContent || element.closest(".instant-number")?.firstChild.textContent.trim() || element.name;
     if (element.type === "checkbox") {
       data[element.name] = element.checked;
       return;
@@ -1150,8 +1159,18 @@ function productRecommendation(type, depthInches, recommendedCubicInches, locale
   return { label, heading, copy: body, ratio: base.ratio };
 }
 
+function formatOrderAmount(totalGallons) {
+  if (totalGallons < 0.25) {
+    const ml = Math.round(totalGallons * 3785.411784);
+    const flOz = formatNumber(totalGallons * 128, 1);
+    return `${ml.toLocaleString("en-US")} mL (${flOz} fl oz)`;
+  }
+  return `${formatNumber(totalGallons)} gallons`;
+}
+
 function englishProductRecommendation(type, depthInches, recommendedCubicInches) {
   const totalGallons = gallonsFromCubicInches(recommendedCubicInches);
+  const orderAmount = formatOrderAmount(totalGallons);
 
   switch (type) {
     case "coverage":
@@ -1160,7 +1179,7 @@ function englishProductRecommendation(type, depthInches, recommendedCubicInches)
       return {
         label: "Table-top / flood coat epoxy",
         heading: "Use a table-top or flood-coat epoxy",
-        copy: `This estimate behaves like a shallow surface application. Start by comparing coating-style products that can realistically cover about ${formatNumber(totalGallons)} gallons mixed.`,
+        copy: `This estimate behaves like a shallow surface application. Start by comparing coating-style products that can realistically cover about ${orderAmount} mixed.`,
         ratio: { a: 1, b: 1 }
       };
     case "sphere":
@@ -1169,7 +1188,7 @@ function englishProductRecommendation(type, depthInches, recommendedCubicInches)
       return {
         label: "Casting epoxy",
         heading: "Use a casting epoxy for mold work",
-        copy: `This estimate behaves like a mold or casting project. Compare casting-friendly products around ${formatNumber(totalGallons)} gallons mixed and confirm the product depth and mass limits before pouring.`,
+        copy: `This estimate behaves like a mold or casting project. Compare casting-friendly products around ${orderAmount} mixed and confirm the product depth and mass limits before pouring.`,
         ratio: depthInches > 1 ? { a: 2, b: 1 } : { a: 1, b: 1 }
       };
     case "river":
@@ -1177,7 +1196,7 @@ function englishProductRecommendation(type, depthInches, recommendedCubicInches)
         return {
           label: "Deep-pour casting epoxy",
           heading: "Use a deep-pour casting epoxy",
-          copy: `The target depth and irregular geometry fit a casting workflow better than a flood coat. Compare deep-pour products around ${formatNumber(totalGallons)} gallons mixed and confirm the pour-depth limit before you choose one.`,
+          copy: `The target depth and irregular geometry fit a casting workflow better than a flood coat. Compare deep-pour products around ${orderAmount} mixed and confirm the pour-depth limit before you choose one.`,
           ratio: { a: 2, b: 1 }
         };
       }
@@ -1185,14 +1204,14 @@ function englishProductRecommendation(type, depthInches, recommendedCubicInches)
       return {
         label: "General casting epoxy",
         heading: "Use a casting epoxy for shallow river work",
-        copy: `The shape is irregular, but the depth is still modest. A casting epoxy or low-exotherm resin is the safest starting point around ${formatNumber(totalGallons)} gallons mixed.`,
+        copy: `The shape is irregular, but the depth is still modest. A casting epoxy or low-exotherm resin is the safest starting point around ${orderAmount} mixed.`,
         ratio: { a: 1, b: 1 }
       };
     case "deep-pour":
       return {
         label: "Deep-pour casting epoxy",
         heading: "Use a deep-pour casting epoxy",
-        copy: `This project needs a resin built for thick sections and staged lifts. Build around ${formatNumber(totalGallons)} gallons mixed and verify the maximum lift depth on the technical sheet.`,
+        copy: `This project needs a resin built for thick sections and staged lifts. Build around ${orderAmount} mixed and verify the maximum lift depth on the technical sheet.`,
         ratio: { a: 2, b: 1 }
       };
     case "garage-floor":
@@ -1249,7 +1268,7 @@ function planningMessage(data, key, values) {
 }
 
 const NUMERIC_FIELDS = new Set([
-  "length", "width", "depth", "depthRound", "diameter", "avgWidth", "maxDepth", "maxBatchLiters", "maxLayerLiters",
+  "length", "width", "depth", "depthRound", "diameter", "diameterSphere", "sideLength", "avgWidth", "maxDepth", "maxBatchLiters", "maxLayerLiters",
   "wastePct", "edgePct", "seepagePct", "sealPct", "conservativePct", "pricePerGallon", "quantity",
   "coats", "count", "coverageRate", "surfaceArea", "thickness", "capacityMl", "kitSize", "ratioA", "ratioB",
   "resinMl", "resinPrice", "supplies", "packaging", "laborHours", "hourlyRate", "overhead", "failurePct",
@@ -1354,10 +1373,13 @@ function finalizeResult({
   rawCubicInches *= count;
   recommendedCubicInches *= count;
   conservativeCubicInches *= count;
-  if (![rawCubicInches, recommendedCubicInches, conservativeCubicInches].every(Number.isFinite)) {
+  if (![rawCubicInches, recommendedCubicInches, conservativeCubicInches].every(n => Number.isFinite(n) && n > 0)) {
     throw new Error(planningMessage(sourceData, "invalidNumber", { field: planningMessage(sourceData, "quantity") }));
   }
-  if (count !== 1) breakdown.push(planningMessage(sourceData, "pieces", { count: text.num(count) }));
+  if (count !== 1) breakdown.push(planningMessage(sourceData, "pieces", { count: text.num(count, 0) }));
+  if (type === "general" || (type === "volume" && sourceData.moldMethod !== "capacity")) {
+    breakdown.push(text.t("recommendedOrder", { volume: text.volume(recommendedCubicInches, unit) }));
+  }
   const { ratio: unusedCategoryRatio, ...product } = productRecommendation(type, depthInches, recommendedCubicInches, locale);
   const projectedCost =
     Number.isFinite(pricePerGallon) && pricePerGallon > 0
@@ -1370,7 +1392,7 @@ function finalizeResult({
     const kitSize = positiveInput(sourceData, "kitSize");
     const kitVolume = sourceData.kitUnit === "gallons" ? cubicInchesFromGallons(kitSize) : cubicInchesFromLiters(kitSize);
     kits = roundUpCount(recommendedCubicInches, kitVolume);
-    if (!Number.isFinite(kits)) throw new Error(planningMessage(sourceData, "invalidNumber", { field: planningMessage(sourceData, "kitCount") }));
+    if (!Number.isSafeInteger(kits) || !Number.isFinite(kits * kitVolume)) throw new Error(planningMessage(sourceData, "invalidNumber", { field: planningMessage(sourceData, "kitCount") }));
     kitText = planningMessage(sourceData, "kitPlan", { count: text.num(kits), size: text.volume(kitVolume, unit), total: text.volume(kits * kitVolume, unit) });
   }
   return {
@@ -1426,15 +1448,15 @@ function computeGeneral(data) {
   } else if (shape === "sphere") {
     const diameter = toInches(toNumber(data.diameterSphere), unit);
     depthInches = diameter;
-    requirePositive([diameter], text.t("errDiameter"));
+    requirePositive([diameter], text.t("errSphere"));
     rawCubicInches = volumeFromSphere(diameter);
-    shapeCopy = "sphere";
+    shapeCopy = ({"pt-BR":"esfera",es:"esfera"})[data.locale] || "sphere";
   } else if (shape === "cube") {
     const side = toInches(toNumber(data.sideLength), unit);
     depthInches = side;
-    requirePositive([side], text.t("errSideLength"));
+    requirePositive([side], text.t("errCube"));
     rawCubicInches = side ** 3;
-    shapeCopy = "cube";
+    shapeCopy = ({"pt-BR":"cubo",es:"cubo"})[data.locale] || "cube";
   } else {
     const length = toInches(toNumber(data.length), unit);
     const width = toInches(toNumber(data.width), unit);
@@ -1466,7 +1488,6 @@ function computeGeneral(data) {
     breakdown: buildBreakdown([
       text.t("rawVolumeShape", { shape: shapeCopy, dual: text.dual(rawCubicInches, unit) }),
       text.t("wasteBuffer", { pct: text.pct(wastePct) }),
-      text.t("recommendedOrder", { volume: text.volume(recommendedCubicInches, unit) }),
       text.t("conservativeNote")
     ])
   });
@@ -1556,8 +1577,7 @@ function computeVolume(data) {
     breakdown: buildBreakdown([
       detailLine,
       text.t("rawVolume", { dual: text.dual(rawCubicInches, unit) }),
-      text.t("wasteBuffer", { pct: text.pct(wastePct) }),
-      text.t("recommendedOrder", { volume: text.volume(recommendedCubicInches, unit) })
+      text.t("wasteBuffer", { pct: text.pct(wastePct) })
     ])
   });
 }
@@ -1621,17 +1641,20 @@ function computeRiver(data) {
 }
 
 function pourSchedule(data, depthInches, rawLiters, text) {
+  const t = key => toolText(data.locale,key);
+  const local = data.locale && data.locale !== "en";
+  const note = t("Check layer and batch limits, minimums and recoat conditions.");
   const maxDepth = data.maxDepth == null || data.maxDepth === "" ? null : toInches(positiveInput(data, "maxDepth"), data.unit);
   const layerVolume = data.maxLayerLiters == null || data.maxLayerLiters === "" ? null : positiveInput(data, "maxLayerLiters");
   const batchLimit = data.maxBatchLiters == null || data.maxBatchLiters === "" ? null : positiveInput(data, "maxBatchLiters");
-  if (maxDepth === null) {
+  if (maxDepth === null && layerVolume === null) {
     if (batchLimit === null) return {};
     const minimumBatches = roundUpCount(rawLiters, batchLimit);
     if (!Number.isSafeInteger(minimumBatches)) throw new Error("Enter a batch limit that fits this project size.");
-    return { layersText: `At least ${text.num(minimumBatches, 0)} mixing batches by volume. Enter a layer limit to count them by lift.` };
+    return { layersText: local ? `${t("Lower bound")} · ${t("Mixing batches")} ≥ ${text.num(minimumBatches,0)} · ${note}` : `At least ${text.num(minimumBatches, 0)} mixing batches by volume. Enter a layer limit to count them by lift.` };
   }
   const metric = data.unit === "metric";
-  const limit = Math.min(depthInches, maxDepth, layerVolume === null ? depthInches : depthInches * (layerVolume / rawLiters));
+  const limit = Math.min(depthInches, maxDepth ?? depthInches, layerVolume === null ? depthInches : depthInches * (layerVolume / rawLiters));
   const liftCount = roundUpCount(depthInches, limit);
   if (!Number.isSafeInteger(liftCount)) throw new Error("Enter a layer limit that fits this project size.");
 
@@ -1647,20 +1670,21 @@ function pourSchedule(data, depthInches, rawLiters, text) {
     label,
     `${text.num(metric ? thickness * CM_PER_INCH : thickness, 4)} ${metric ? "cm" : "in"}`,
     `${text.num(liters)} L`,
-    batchLimit ? text.num(batchCount(liters), 0) : "Enter limit"
+    batchLimit ? text.num(batchCount(liters), 0) : t("Enter limit")
   ];
   const fullRows = fullLiftCount > 50
-    ? [row(`1–${text.num(fullLiftCount, 0)} (each)`, limit, fullLiftLiters)]
+    ? [row(`1–${text.num(fullLiftCount, 0)} (${t("each")})`, limit, fullLiftLiters)]
     : Array.from({ length: fullLiftCount }, (_, index) => row(String(index + 1), limit, fullLiftLiters));
 
+  const depthNote = maxDepth === null ? " Volume limit only. Confirm the maximum layer thickness separately." : "";
   return {
     liftCount,
     totalBatches,
-    layersText: totalBatches === null
+    layersText: local ? `${t("Lift")} × ${text.num(liftCount,0)} · ${t("Mixing batches")} · ${totalBatches === null ? t("Enter limit") : text.num(totalBatches,0)}` : (totalBatches === null
       ? `${text.num(liftCount, 0)} lifts from the entered limits. Enter the batch limit to split each lift.`
-      : `${text.num(liftCount, 0)} lifts · ${text.num(totalBatches, 0)} mixing batches across these lifts`,
+      : `${text.num(liftCount, 0)} lifts · ${text.num(totalBatches, 0)} mixing batches across these lifts`) + depthNote,
     detailRows: [...fullRows, row(text.num(liftCount, 0), lastDepth, lastLiters)],
-    detailNote: batchLimit
+    detailNote: local ? note : batchLimit
       ? "The batch count rounds up separately for each lift using the cavity volume. Check each lift against the product's minimums and recoat conditions."
       : "Lift volumes use the cavity dimensions. Enter the product's mixed batch limit to calculate batches per lift."
   };
@@ -1683,9 +1707,9 @@ function pourKitOptions(result, data, text) {
   });
   return {
     kitRows,
-    kitNote: `${product?.label || "Your kit"} · Each row uses one package size. Spare volume is above the purchase allowance already included.`,
+    kitNote: data.locale && data.locale !== "en" ? toolText(data.locale,"One size per row, spare after allowance.") : `${product?.label || "Your kit"} · Each row uses one package size. Spare volume is above the purchase allowance already included.`,
     kitSource: product?.source,
-    ...(product ? { kitText: `See whole-kit options for ${product.label}` } : {})
+    ...(product ? { kitText: data.locale && data.locale !== "en" ? product.label : `See whole-kit options for ${product.label}` } : {})
   };
 }
 
@@ -1786,7 +1810,8 @@ function computeGarageFloor(data) {
     : positiveInput(data, "length") * positiveInput(data, "width");
   requirePositive([area, coverageRate], text.t("errFloor"));
   const rawCoverageVolume = (area * coats) / coverageRate;
-  const rawCubicInches = runtime.priceUnit === "liter" ? cubicInchesFromLiters(rawCoverageVolume) : cubicInchesFromGallons(rawCoverageVolume);
+  // Garage and instant coverage rates are always area per US gallon, independent of material pricing.
+  const rawCubicInches = cubicInchesFromGallons(rawCoverageVolume);
   const recommendedCubicInches = rawCubicInches * (1 + wastePct / 100);
   const conservativeCubicInches = rawCubicInches * (1 + wastePct / 100 + 0.05);
 
@@ -1803,7 +1828,7 @@ function computeGarageFloor(data) {
     secondary: text.t("secondaryFloor", { area: text.area(area, unit, "garage-floor"), n: coats }),
     breakdown: buildBreakdown([
       text.t("floorArea", { area: text.area(area, unit, "garage-floor") }),
-      text.t("coverageRate", { rate: text.rate(coverageRate), areaUnit: text.areaUnit(unit, "garage-floor") }),
+      text.t("coverageRate", { priceUnit: "gallon", rate: text.rate(coverageRate), areaUnit: text.areaUnit(unit, "garage-floor") }),
       text.t("coatsCount", { n: coats }),
       text.t("wasteBuffer", { pct: text.pct(wastePct) })
     ])
@@ -2039,7 +2064,12 @@ function computeCoating(data) {
   const waste = toNumber(data.wastePct);
   const edge = toNumber(data.edgePct);
   let rawCubicInches, thicknessInches = 0;
-  if (data.coverageMethod === "label" || data.calculationKind === "seal-coat") {
+  const byMass = data.coverageMethod === "mass";
+  if (byMass) {
+    const rate = positiveInput(data, "massRate");
+    const density = positiveInput(data, "density");
+    rawCubicInches = cubicInchesFromLiters(areaInches * CM_PER_INCH ** 2 / 10000 * coats * rate / density);
+  } else if (data.coverageMethod === "label" || (data.calculationKind === "seal-coat" && !data.coverageMethod)) {
     const rate = positiveInput(data, "coverageRate");
     rawCubicInches = data.coverageUnit === "sqm-liter"
       ? cubicInchesFromLiters(areaInches * CM_PER_INCH ** 2 / 10000 * coats / rate)
@@ -2069,10 +2099,21 @@ function computeCoating(data) {
       planningMessage(data, "extraMargin", { pct: 5 })
     ]
   });
-  return { ...result, areaSquareMeters: areaInches * CM_PER_INCH ** 2 / 10000 };
+  const areaSquareMeters = areaInches * CM_PER_INCH ** 2 / 10000;
+  if (byMass) {
+    const ratio = data.density / data.massRate;
+    const mass = result.recommendedLiters * data.density;
+    result.secondary = `${text.num(ratio,3)} m²/L · ${text.num(mass,3)} kg`;
+    result.breakdown.push(`${text.num(data.density)} kg/L ÷ ${text.num(data.massRate)} kg/m² = ${text.num(ratio,3)} m²/L`);
+    result.massRows = [["m²", "kg/m²", "kg/L", "m²/L", planningMessage(data,"coats"), data.fieldLabels?.wastePct||"%", planningMessage(data,"edgePct"), text.t("rawVolume",{dual:"L"}), "kg", data.currency+"/L", data.currency],
+      [areaSquareMeters,data.massRate,data.density,ratio,coats,waste,edge,result.rawLiters,mass,data.pricePerGallon,Number.isFinite(result.projectedCost) ? result.projectedCost : ""]];
+  }
+  if(data.priceUnit==="liter" && result.projectedCost>0) result.costText += " · "+text.money(result.projectedCost/areaSquareMeters,runtime.currency)+"/m²";
+  return { ...result, areaSquareMeters };
 }
 
 function computeCountertop(data) {
+  const t = key => toolText(data.locale,key);
   const primaryArea = coatingArea(data);
   const has = (name) => data[name] != null && data[name] !== "";
   const rectangle = (length, width) => has(length) || has(width)
@@ -2083,7 +2124,7 @@ function computeCountertop(data) {
   const edges = rectangle("edgeLength", "edgeHeight");
   const backsplash = rectangle("splashLength", "splashHeight");
   const netTop = primaryArea + secondRun - cutout;
-  if (netTop <= 0) throw new Error("The cutout must be smaller than the combined top surface.");
+  if (netTop <= 0) throw new Error(t("The cutout must be smaller than the combined top surface."));
   const total = netTop + edges + backsplash;
   const result = computeCoating({ ...data, dimensionMode: "area", areaUnit: "sqft", surfaceArea: total / 144 });
   const text = createResultText(runtimeOptions(data));
@@ -2092,11 +2133,12 @@ function computeCountertop(data) {
     : `${text.num(area / 144, 4)} ft²`;
   return {
     ...result,
+    faceAreas: [primaryArea,secondRun,cutout,edges+backsplash].map(n=>n/144),
     detailRows: [
-      ["Main top", areaLabel(primaryArea)], ["Second run", areaLabel(secondRun)], ["Cutout deducted", areaLabel(cutout)],
-      ["Net top", areaLabel(netTop)], ["Exposed edges", areaLabel(edges)], ["Backsplash", areaLabel(backsplash)], ["Total coated area", areaLabel(total)]
+      [t("Main top"), areaLabel(primaryArea)], [t("Second run"), areaLabel(secondRun)], [t("Cutout deducted"), areaLabel(cutout)],
+      [t("Net top"), areaLabel(netTop)], [t("Exposed edges"), areaLabel(edges)], [t("Backsplash"), areaLabel(backsplash)], [t("Total coated area"), areaLabel(total)]
     ],
-    detailNote: "The total uses one rate or wet thickness for all listed surfaces. Estimate any surface with a different system or rate separately."
+    detailNote: data.locale && data.locale !== "en" ? t("Estimate different rates separately.") : "The total uses one rate or wet thickness for all listed surfaces. Estimate any surface with a different system or rate separately."
   };
 }
 
@@ -2137,17 +2179,28 @@ function computeTotalBoatKits(data) {
   const coating = computeCoating({ ...data, coverageMethod: "thickness", coats: 1 });
   const gallons = gallonsFromCubicInches(cubicInchesFromLiters(coating.recommendedLiters));
   const plans = planTotalBoatKits(gallons, data);
-  const gal = (value) => `${NUMBER_FORMAT.format(value)} US gal`;
+  const t = key => toolText(data.locale,key);
+  const local = data.locale && data.locale !== "en";
+  const fmt = new Intl.NumberFormat(data.numberLocale || "en-US",{ maximumFractionDigits: 3 });
+  const gal = (value) => `${(local ? fmt : NUMBER_FORMAT).format(value)} US gal`;
   const row = (label, plan) => [
-    label,
+    t(label),
     plan.counts.map((count, index) => count ? `${NUMBER_FORMAT.format(count)} × ${TOTALBOAT_TABLETOP_KITS[index].label}` : "").filter(Boolean).join(" + "),
     gal(plan.gallons),
     gal(plan.leftover),
-    plan.cents === null ? "Add prices" : formatMoney(plan.cents / 100)
+    plan.cents === null ? t("Add prices") : formatMoney(plan.cents / 100,data.numberLocale,data.currency)
   ];
   const detailRows = [row("Least leftover", plans.leastLeftover), row("Fewest kits", plans.fewestKits)];
   if (plans.lowestPrice) detailRows.push(row(plans.allPricesEntered ? "Lowest total price" : "Lowest total from priced kits", plans.lowestPrice));
 
+  if (local) {
+    const note = t("Check layer and batch limits, minimums and recoat conditions.");
+    return { ...plans, recommendedGallons:gallons, primary:gal(gallons), secondary:fmt.format(coating.recommendedLiters)+" L · A+B",
+      rawText:gal(coating.rawLiters / 3.785411784),detailRows,detailNote:note,
+      product:{heading:"TotalBoat TableTop",copy:note},
+      breakdown:[fmt.format(coating.areaSquareMeters)+" m²", t("Waste (%)")+" · "+fmt.format(Number(data.wastePct)||0),
+        t("Exposed edges")+" · "+fmt.format(Number(data.edgePct)||0)+" %", "2 qt · 1 US gal · 2 US gal"] };
+  }
   return {
     ...plans,
     recommendedGallons: gallons,
@@ -2221,12 +2274,13 @@ function computePricing(data) {
   const failure = toNumber(data.failurePct) / 100;
   const fee = toNumber(data.feePct) / 100;
   const margin = toNumber(data.marginPct) / 100;
+  const retainedPct = 100 - (toNumber(data.feePct) + toNumber(data.marginPct));
   if (failure >= 1) throw new Error(planningMessage(data, "invalidPercent", { field: data.fieldLabels?.failurePct || "failurePct" }));
-  if (fee + margin >= 1) throw new Error(planningMessage(data, "combinedFees"));
+  if (retainedPct <= 0) throw new Error(planningMessage(data, "combinedFees"));
   const labor = toNumber(data.laborHours) * toNumber(data.hourlyRate);
   const direct = resinMl / 1000 * resinPrice + toNumber(data.supplies) + toNumber(data.packaging) + labor + toNumber(data.overhead);
   const adjusted = direct / (1 - failure);
-  const price = (adjusted + toNumber(data.fixedFee)) / (1 - fee - margin);
+  const price = (adjusted + toNumber(data.fixedFee)) / (retainedPct / 100);
   if (!Number.isFinite(price)) throw new Error(planningMessage(data, "invalidNumber", { field: planningMessage(data, "revenue") }));
   const fees = price * fee + toNumber(data.fixedFee);
   const profit = price - fees - adjusted;
@@ -2239,7 +2293,10 @@ function computePricing(data) {
     standardText: text.money(adjusted, runtime.currency), conservativeText: text.money(price, runtime.currency),
     productText: `${text.num(margin * 100)}%`,
     breakdown: [planningMessage(data, "pricingBreakdown", { direct: text.money(direct, runtime.currency), adjusted: text.money(adjusted, runtime.currency), fees: text.money(fees, runtime.currency), profit: text.money(profit, runtime.currency) }), planningMessage(data, "pricingFormula")],
-    product: { heading: planningMessage(data, "perPiece"), copy: planningMessage(data, "pricingNote") }
+    product: {
+      heading: runtime.locale === "en" ? "Verify resin volume before finalizing your price" : toolText(runtime.locale,"Price"),
+      copy: runtime.locale !== "en" ? planningMessage(data, "pricingFormula") : "Confirm the exact milliliters per piece with the mold or coaster calculator, then compare this break-even and target price against comparable handmade listings."
+    }
   };
 }
 
@@ -2262,9 +2319,32 @@ function computeMixRatio(data) {
   const b = positiveInput(data, "ratioB");
   const [partA, partB] = splitRatio(quantity, a, b);
   if (!(partA > 0 && partB > 0)) throw new Error("Enter a total and ratio that give a measurable amount of each part.");
-  const display = value => `${Number(value.toPrecision(8))} ${mixUnit}`;
+  const local = data.locale && data.locale !== "en";
+  const t = key => toolText(data.locale,key);
+  const fmt = new Intl.NumberFormat(data.numberLocale || "en-US",{maximumSignificantDigits:8});
+  const display = value => `${local ? fmt.format(value) : Number(value.toPrecision(8))} ${mixUnit}`;
   const { basis } = MIX_RATIO_UNITS[mixUnit];
+  const batches = Number(data.batchCount ?? 1);
+  if (!Number.isSafeInteger(batches) || batches < 1 || Math.min(partA,partB)/batches <= 0)
+    throw new Error("Enter a positive whole number of measurable batches.");
+  const perA = partA / batches, perB = partB / batches;
+  if (local) {
+    const each = t("Each batch");
+    const ratio = t("Check the basis on the product label");
+    const note = `(${display(perA)} + ${display(perB)}) × ${fmt.format(batches)} ≈ ${display(quantity)} · A ÷ B ≈ ${fmt.format(a/b)}`;
+    return {
+      worksheet:{title:`${each} · ${display(perA)} A + ${display(perB)} B`,note,
+        rows:[[t("Basis"),t("Unit"),"A","B",t("Equal batches"),each+" A",each+" B","Σ A","Σ B","Σ"],[t(basis),mixUnit,a,b,batches,perA,perB,partA,partB,quantity],[note]]},
+      primary:`${display(partA)} + ${display(partB)}`,secondary:`A + B · ${t(basis)}`,rawText:display(quantity),
+      breakdown:[`A = ${display(quantity)} × A ÷ (A + B) ≈ ${display(partA)}`,`B = ${display(quantity)} × B ÷ (A + B) ≈ ${display(partB)}`],
+      product:{heading:ratio,copy:t("volume")+" ≠ "+t("weight")}
+    };
+  }
+  const check = `(${display(perA)} + ${display(perB)}) × ${batches} ≈ ${display(quantity)}. A ÷ B ≈ ${Number((a/b).toPrecision(8))}. Display rounded to 8 significant digits. Calculations use unrounded amounts.`;
+
   return {
+    worksheet: { title: `Each batch · ${display(perA)} A + ${display(perB)} B`, note: check,
+      rows: [["Basis","Unit","A ratio","B ratio","Batch count","A per batch","B per batch","Total A","Total B","Total"],[basis,mixUnit,a,b,batches,perA,perB,partA,partB,quantity],[check]] },
     primary: `${display(partA)} + ${display(partB)}`,
     secondary: `Part A (resin) + Part B (hardener) by ${basis}.`,
     rawText: display(quantity),
@@ -2279,20 +2359,33 @@ function computeMixRatio(data) {
   };
 }
 
+function requiresDensity(from, to) {
+  const isMass = unit => ["kilograms","grams"].includes(unit);
+  return isMass(from) !== isMass(to);
+}
+
 function computeConverter(data) {
   const runtime = runtimeOptions(data);
   const text = createResultText(runtime);
   const quantity = toNumber(data.quantity);
   requirePositive([quantity], text.t("errConvert"));
 
-  const from = parseVolumeUnit(data.fromUnit);
-  const to = parseVolumeUnit(data.toUnit);
+  const needsDensity = requiresDensity(data.fromUnit, data.toUnit);
+  const density = needsDensity ? positiveInput(data, "density") : 1;
+  const from = parseVolumeUnit(data.fromUnit, density);
+  const to = parseVolumeUnit(data.toUnit, density);
   const cubicInches = from.toCubicInches(quantity);
   const converted = to.fromCubicInches(cubicInches);
-  const sourceText = `${text.num(quantity)} ${text.unitLabel(from.label)}`;
-  const convertedText = `${text.num(converted)} ${text.unitLabel(to.label)}`;
-  // 换算器本身就是在比较单位，本地化页面同时给出升和加仑（升在前）
-  const dualText = text.dual(cubicInches, "imperial");
+  requirePositive([cubicInches, converted], text.t("errConvert"));
+  const precision = new Intl.NumberFormat(runtime.numberLocale, { maximumSignificantDigits: 9 });
+  const sourceText = `${precision.format(quantity)} ${text.unitLabel(from.label)}`;
+  const convertedText = `${precision.format(converted)} ${text.unitLabel(to.label)}`;
+  const liters = litersFromCubicInches(cubicInches);
+  const metric = liters < 1 ? `${precision.format(liters * 1000)} mL` : `${precision.format(liters)} L`;
+  const us = `${precision.format(gallonsFromCubicInches(cubicInches))} US gal`;
+  const dualText = ["kilograms","grams"].includes(data.fromUnit) && !needsDensity
+    ? convertedText
+    : data.unit === "metric" ? `${metric} / ${us}` : `${us} / ${metric}`;
 
   return {
     primary: convertedText,
@@ -2304,7 +2397,7 @@ function computeConverter(data) {
     breakdown: buildBreakdown([
       text.t("sourceValue", { source: sourceText }),
       text.t("convertedTarget", { target: convertedText }),
-      text.t("equivalentVolume", { dual: dualText }),
+      needsDensity ? `ρ = ${precision.format(density)} kg/L` : dualText === convertedText ? "1 kg = 1 000 g" : text.t("equivalentVolume", { dual: dualText }),
       text.t("converterNote")
     ]),
     standardText: sourceText,
@@ -2374,9 +2467,16 @@ function computeFloorBudget(data) {
   const detailRows = zoneEstimates.map((zone) => [
     zone.name, `${NUMBER_FORMAT.format(zone.area)} ft²`, zone.systemLabel, money(...zone.coatingCost), money(...zone.prepCost), money(zone.low, zone.high)
   ]);
+  const flake = zoneEstimates.reduce((sum, zone, i) =>
+    sum + (["pro-flake","pro-poly","diy-solids"].includes(zones[i].system) ? zone.area : 0),0);
   const perArea = `${money(low / area, high / area)} / ft²`;
   return {
-    area, low, high, addedLow, addedHigh,
+    area, low, high, addedLow, addedHigh, zoneAreas: zoneEstimates.map(z => z.area),
+    worksheet: { title: `${NUMBER_FORMAT.format(area)} ft² floor · ${NUMBER_FORMAT.format(flake)} ft² with flakes`,
+      note: "Coating covers every area. Flakes apply only to systems marked with flake. Quoted amounts are fixed per area.",
+      links: [["Coating for all areas","epoxy-floor-coverage-calculator",area],["Flake areas only","epoxy-flake-calculator",flake]],
+      rows: [["Area","Size","System","Coating","Preparation","Subtotal"], ...detailRows,
+        ["Job minimum (USD)",minimum],["Total (USD)",money(low,high)],["Per ft²",perArea],["Floor (ft²)",area],["With flakes (ft²)",flake]] },
     primary: money(low, high),
     secondary: `${NUMBER_FORMAT.format(area)} ft² across ${zoneEstimates.length} ${zoneEstimates.length === 1 ? "area" : "areas"}.`,
     rawText: perArea,
@@ -2478,7 +2578,8 @@ function computeFlake(data) {
   const area = positiveInput(data, "surfaceArea");
   const areaSqFt = data.areaUnit === "sqm" ? area * SQFT_PER_SQM : area;
   const wastePct = toNumber(data.wastePct);
-  const packageLb = positiveInput(data, "packageLb");
+  const pack = positiveInput(data, "packageLb");
+  const packageLb = data.packageUnit === "kg" ? pack / KG_PER_LB : pack;
   const packagePrice = data.packagePrice === "" || data.packagePrice === undefined ? NaN : toNumber(data.packagePrice);
   const [low, typical, high] = flakeRate(data);
   const factor = 1 + wastePct / 100;
@@ -2486,10 +2587,28 @@ function computeFlake(data) {
   const rawLb = areaSqFt * typical;
   const recommendedLb = rawLb * factor;
   const highLb = areaSqFt * high * factor;
-  const packages = Math.ceil(recommendedLb / packageLb - 1e-9);
-  const leftoverLb = packages * packageLb - recommendedLb;
+  const packages = roundUpCount(recommendedLb, packageLb);
+  if (!Number.isSafeInteger(packages) || !Number.isFinite(packages * packageLb)) throw new Error("Check the floor area and box size.");
+  const leftoverLb = Math.max(0, packages * packageLb - recommendedLb);
   const cost = packages * packagePrice;
   const areaText = data.areaUnit === "sqm" ? `${formatNumber(area)} m² (${formatNumber(areaSqFt, 0)} sq ft)` : `${formatNumber(areaSqFt, 0)} sq ft (${formatNumber(areaSqFt / SQFT_PER_SQM, 1)} m²)`;
+  if ((data.locale && data.locale !== "en") || data.packageUnit === "kg") {
+    const t = key => toolText(data.locale, key);
+    const n = value => formatNumber(value, 2, data.numberLocale);
+    const kg = value => n(value * KG_PER_LB) + " kg";
+    const packs = `${packages} × ${n(pack)} ${data.packageUnit || "lb"}`;
+    const rate = `${formatNumber(typical * KG_PER_LB * SQFT_PER_SQM, 4, data.numberLocale)} kg/m²`;
+    const formula = `${n(areaSqFt / SQFT_PER_SQM)} m² × ${rate} × ${n(factor)} ≈ ${kg(recommendedLb)}`;
+    if (![recommendedLb, highLb, packages * packageLb].every(Number.isFinite) || (Number.isFinite(packagePrice) && !Number.isFinite(cost))) throw new Error(createResultText(runtimeOptions(data)).t("errGeneric"));
+    return {
+      recommendedLb, areaSqFt, primary:kg(recommendedLb), secondary:formula,
+      rawText:kg(rawLb), splitText:kg(areaSqFt * low * factor)+" – "+kg(highLb),
+      costText:Number.isFinite(cost) ? formatMoney(cost,data.numberLocale,data.currency) : t("Add prices"),
+      stickyCost:packs, layersText:packs,
+      breakdown:[formula, packs, t("Spare after allowance")+" · "+kg(leftoverLb)],
+      product:{heading:t("Kits to buy"), copy:packs+" · "+t("Spare after allowance")+" "+kg(leftoverLb)}
+    };
+  }
   const label = FLAKE_LABELS[data.broadcast] || FLAKE_LABELS.medium;
   const sizeText = data.broadcast === "full" ? ` with ${data.flakeSize || "1/4"} in flake` : "";
   const packageText = `${packages} × ${formatNumber(packageLb)} lb`;
@@ -2497,7 +2616,7 @@ function computeFlake(data) {
   const isFull = data.broadcast === "full";
 
   return {
-    primary: lbKg(recommendedLb),
+    recommendedLb, areaSqFt, primary: lbKg(recommendedLb),
     secondary: `${areaText}, ${label}${sizeText} at ${formatNumber(typical * 100, 2)} lb per 100 sq ft, plus ${formatNumber(wastePct)}% waste.`,
     rawText: lbKg(rawLb),
     splitText: low === high ? lbKg(recommendedLb) : `${formatNumber(areaSqFt * low * factor, 1)} – ${formatNumber(highLb, 1)} lb`,
@@ -2545,14 +2664,27 @@ function computeFilmThickness(data) {
   const solidsPct = positiveInput(data, "solidsPct");
   const wastePct = toNumber(data.wastePct);
 
-  const dryMils = wetMils * solidsPct / 100;
+  const dryMils = wetMils * (solidsPct / 100);
   const sqFtPerGallon = SQFT_PER_GALLON_AT_ONE_MIL / wetMils;
   const gallons = areaSqFt * coats / sqFtPerGallon * (1 + wastePct / 100);
   const liters = gallons * 3.785411784;
   const wetForTen = 10 / (solidsPct / 100);
+  requirePositive([areaSqFt, dryMils, dryMils * coats, sqFtPerGallon, gallons, liters, wetForTen, 1 / (wetMils * MM_PER_MIL)], planningMessage(data, "invalidNumber", {field: data.fieldLabels?.surfaceArea || "m²"}));
 
+  if (data.locale && data.locale !== "en") {
+    const t = key => toolText(data.locale,key);
+    const n = (x,d=3) => formatNumber(x,d,data.numberLocale);
+    const mm = value => n(value * MM_PER_MIL)+" mm";
+    const wet = mm(wetMils), dry = mm(dryMils);
+    const formula = `${wet} × ${n(solidsPct)} % = ${dry}`;
+    const volume = n(liters,2)+" L";
+    return {dryMils,wetMils,primary:dry+" · "+t("Dry film"),secondary:formula,
+      rawText:mm(dryMils*coats),splitText:n(1/(wetMils*MM_PER_MIL),2)+" m²/L",costText:volume,layersText:wet,
+      breakdown:[t("Wet film")+" · "+n(wetMils)+" mil = "+wet,formula,`${n(areaSqFt/SQFT_PER_SQM)} m² × ${wet} × ${coats} × ${n(1+wastePct/100)} ≈ ${volume}`],
+      product:{heading:t("Dry film"),copy:`${coats} × ${dry} = ${mm(dryMils * coats)}`}};
+  }
   return {
-    primary: `${formatNumber(dryMils, dryMils < 10 ? 1 : 0)} mils dry`,
+    dryMils, wetMils, primary: `${formatNumber(dryMils, dryMils < 10 ? 1 : 0)} mils dry`,
     secondary: `${formatNumber(dryMils * MM_PER_MIL, 2)} mm per coat; ${mils(dryMils * coats)} total dry build over ${coats} ${pluralize(coats, "coat")}, from ${formatNumber(wetMils)} wet mils at ${formatNumber(solidsPct)}% volume solids.`,
     rawText: mils(dryMils * coats),
     splitText: `${formatNumber(sqFtPerGallon, 0)} sq ft / gal (${formatNumber(1 / (wetMils * MM_PER_MIL), 1)} m² / L)`,
@@ -2587,7 +2719,12 @@ function applySizePreset(form, value) {
 }
 
 const COMPUTERS = {
-  coating: (data) => data.coverageGoal === "kits" ? computeCoverageFromKits(data) : computeCoating(data),
+  "local-floor": floorEstimate,
+  "local-price": priceEstimate,
+  instant: computeInstant,
+  coating: (data) => data.coverageGoal === "stock"
+    ? stockCoverage(data, positiveInput, createResultText(runtimeOptions(data)).t("errGeneric"))
+    : data.coverageGoal === "kits" ? computeCoverageFromKits(data) : computeCoating(data),
   countertop: computeCountertop,
   "seal-coat": (data) => computeCoating({ ...data, calculationKind: "seal-coat" }),
   "area-cost": computeAreaCost,
@@ -2621,18 +2758,24 @@ export function calculate(type, data) {
   validatePlanningInputs(data);
   if (!COMPUTERS[type]) throw new Error("Unknown calculator type");
   const result = COMPUTERS[type](data);
-  if (result.projectedCost === Infinity || result.projectedCost === -Infinity) {
+  if (Math.abs(result.projectedCost) === Infinity ||
+      [result.primary,result.secondary,result.costText,result.splitText,result.rawText,result.layersText,...(result.breakdown || [])]
+        .some(value => typeof value === "string" && /Infinity|NaN|∞/.test(value))) {
     throw new Error(planningMessage(data, "invalidNumber", { field: planningMessage(data, "totalCost") }));
   }
   return result;
 }
 
 function updateConditionalGroups(form) {
+  const conversion = form.querySelector("[data-conversion-density]");
+  if (conversion) conversion.classList.toggle("is-hidden", !requiresDensity(form.elements.fromUnit.value, form.elements.toUnit.value));
   form.querySelectorAll("[data-visible-if]").forEach((group) => {
     const scope = group.closest("[data-budget-zone]") || form;
     const value = scope.querySelector(`[name="${group.dataset.visibleIf}"]`)?.value;
     group.classList.toggle("is-hidden", value !== group.dataset.visibleValue);
   });
+  const densityGroup = form.querySelector("[data-stock-density]");
+  if (densityGroup) densityGroup.classList.toggle("is-hidden", !stockNeedsDensity(form.elements.stockUnit.value,form.elements.stockMethod.value));
   const shape = form.querySelector('[name="shape"]')?.value;
   const shapeGroups = form.querySelectorAll("[data-group]");
   if (shape && shapeGroups.length) {
@@ -2671,6 +2814,7 @@ function addSegmentField(form) {
     <input type="number" name="segmentWidth${index}" value="" step="0.1" inputmode="decimal" />
   `;
   list.append(wrapper);
+  setSegmentLabels(form,unit);
 }
 
 function setupBudgetZones(form, loadExample) {
@@ -2790,16 +2934,7 @@ function fillResultTable(table, rows = [], note = "") {
 }
 
 function updateProjectLinks(root, result = {}, data) {
-  const volumeLink = root.querySelector("[data-full-volume-link]");
-  if (volumeLink) {
-    volumeLink.hidden = !result.primary;
-    if (result.primary) {
-      const query = new URLSearchParams({ from: "quick", unit: data.unit, shape: data.shape, wastePct: data.wastePct });
-      const dimensions = data.shape === "round" ? ["diameter", "depthRound"] : ["length", "width", "depth"];
-      for (const name of dimensions) query.set(name, data[name]);
-      volumeLink.href = `/epoxy-calculator/?${query}#calculator`;
-    }
-  }
+  updateQuickLink(root,result,data);
   for (const link of root.querySelectorAll("[data-carry-floor-area]")) {
     const base = new URL(link.href).pathname;
     link.href = result.floorAreaSqFt > 0
@@ -2842,13 +2977,12 @@ function downloadPourPlan(form) {
     ...(result.detailRows ? [["Lift", "Thickness", "Cavity volume", "Mixing batches"], ...result.detailRows, [result.detailNote], []] : []),
     ...(result.kitRows ? [["Mixed yield per kit", "Kits to buy", "Total mixed yield", "Spare after allowance"], ...result.kitRows, [result.kitNote]] : [])
   ];
-  const csv = rows.map(row => row.map(value => '"' + String(value ?? "").replaceAll('"', '""') + '"').join(",")).join("\r\n");
-  const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${type}-epoxy-plan.csv`;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const instructions = "Check layer and batch limits, minimums and recoat conditions.";
+  const localized = data.locale && data.locale !== "en"
+    ? rows.map(row => row.map(cell => typeof cell === "string"
+      ? toolText(data.locale, cell.startsWith("Verify product conditions") ? instructions : cell) : cell))
+    : rows;
+  downloadRows(type + "-epoxy-plan", localized);
 }
 
 function capturePanelFallbacks(shell) {
@@ -2872,8 +3006,13 @@ function resetPanel(shell) {
   shell.querySelectorAll(".result-row").forEach((row) => { row.hidden = false; });
   updateCalculationDetails(root);
   updateProjectLinks(root);
+  updateMaterialPlan(root);
+  const scope = root.querySelector("[data-scope]");
+  if (scope) {
+    scope.hidden = true;
+    scope.querySelector("button").onclick = null;
+  }
 
-  // Sticky bar is outside calculator-shell, search from parent section
   const section = shell.closest(".section") || shell.parentElement;
   if (section) {
     const stickyPrimary = section.querySelector("[data-sticky-primary]");
@@ -2896,6 +3035,7 @@ function updatePanel(form, result, data) {
   };
 
   setText("[data-result-primary]", result.primary);
+  root.querySelector("[data-result-primary]")?.classList.toggle("long-result",result.primary.length>13);
   setText("[data-result-secondary]", result.secondary);
   setText("[data-stat-raw]", result.rawText);
   setText("[data-stat-split]", result.splitText);
@@ -2909,6 +3049,22 @@ function updatePanel(form, result, data) {
   setText("[data-product-copy]", result.product.copy);
   updateCalculationDetails(root, result);
   updateProjectLinks(root, result, data);
+  updateMaterialPlan(root, form.dataset.calculatorType, result, data);
+  const scope = root.querySelector("[data-scope]");
+  if (scope) scope.hidden = !result.worksheet;
+  if (scope && result.worksheet) {
+    const {title, note, rows, links = []} = result.worksheet;
+    scope.hidden = false;
+    scope.querySelector("h3").textContent = title;
+    scope.querySelector("p").textContent = note;
+    scope.querySelector(".sample-actions").replaceChildren(...links.filter(([, , area]) => area > 0).map(([text,slug,area])=>{
+      const a = document.createElement("a");
+      a.textContent = text;
+      a.href = `/${slug}/?areaSqFt=${area}#calculator`;
+      return a;
+    }));
+    scope.querySelector("button").onclick = () => downloadRows(form.dataset.calculatorType,rows);
+  }
 
   // 结果清单里没有值、或和主结果完全一样的行不显示，避免同一个数字出现两遍
   shell.querySelectorAll(".result-row").forEach((row) => {
@@ -2916,7 +3072,6 @@ function updatePanel(form, result, data) {
     row.hidden = !value || value === result.primary;
   });
 
-  // Sticky bar is outside calculator-shell, search from parent section
   const section = shell.closest(".section") || shell.parentElement;
   if (section) {
     const stickyPrimary = section.querySelector("[data-sticky-primary]");
@@ -2931,7 +3086,11 @@ function updatePanel(form, result, data) {
 
   const breakdown = root.querySelector("[data-breakdown-list]");
   if (breakdown) {
-    breakdown.innerHTML = result.breakdown.map((item) => `<li>${item}</li>`).join("");
+    breakdown.replaceChildren(...result.breakdown.map(item => {
+      const li = document.createElement("li");
+      li.textContent = item;
+      return li;
+    }));
   }
 
 }
@@ -2948,18 +3107,15 @@ function compute(form) {
     const data = serializeForm(form);
     const result = calculate(type, data);
     updatePanel(form, result, data);
+    form.dispatchEvent(new CustomEvent("estimate", {detail:{result,data,type}}));
   } catch (error) {
-    showError(form, error instanceof Error ? error.message : createResultText({ locale: form.dataset.locale }).t("errGeneric"));
+    form.dispatchEvent(new CustomEvent("estimate"));
+    const message = error instanceof Error ? error.message : "";
+    const english = /^(Enter |Choose |Check |Use |Set |The |Add |Select |Provide |Include |Confirm )/;
+    showError(form, !message || (form.dataset.locale !== "en" && english.test(message))
+      ? createResultText(runtimeOptions(serializeForm(form))).t("errGeneric") : message);
     resetPanel(shell);
   }
-}
-
-function debounce(callback, delay = 120) {
-  let timeoutId;
-  return (...args) => {
-    window.clearTimeout(timeoutId);
-    timeoutId = window.setTimeout(() => callback(...args), delay);
-  };
 }
 
 function handleUnitChange(form, nextUnit) {
@@ -2981,12 +3137,15 @@ function handleUnitChange(form, nextUnit) {
 function applyQueryPresets(form, params) {
   const type = form.dataset.calculatorType;
   const slug = document.body.dataset.pageSlug;
+  const localized = form.dataset.locale && form.dataset.locale !== "en";
   const loadRiverExample = type === "river" && params.get("example") === "segmented";
   const floorCoverage = slug === "epoxy-floor-coverage-calculator";
   const loadFloorExample = floorCoverage && params.get("example") === "garage-basement";
-  const allowedPresets = { unit: ["metric", "imperial"], shape: ["round", "rectangle"], dimensionMode: ["area", "dimensions"], moldMethod: ["geometry", "capacity", "cube"], coverageGoal: ["area", "kits"] };
+  const garageExample = floorCoverage && params.get("example") === "garage";
+  const unitOptions = ["local-floor","local-price"].includes(type) ? ["metric"] : ["metric","imperial"];
+  const allowedPresets = { unit: unitOptions, shape: type === "general" ? ["round", "rectangle", "sphere", "cube"] : ["round", "rectangle"], dimensionMode: ["area", "dimensions"], moldMethod: ["geometry", "capacity", "cube"], coverageGoal: ["area", "stock", ...(slug==="epoxy-coverage-calculator" ? ["kits"] : [])] };
   for (const [name, values] of Object.entries(allowedPresets)) {
-    const value = name === "unit" && (loadRiverExample || loadFloorExample) ? "imperial" : params.get(name);
+    const value = name === "unit" && ((loadRiverExample && !localized) || loadFloorExample || garageExample) ? "imperial" : params.get(name);
     const input = form.querySelector(`[name="${name}"]`);
     if (input && values.includes(value)) input.value = value;
   }
@@ -2997,8 +3156,64 @@ function applyQueryPresets(form, params) {
     if (field) field.value = value;
     return field;
   };
-  if (slug === "epoxy-calculator" && params.get("from") === "quick") {
-    for (const name of ["length", "width", "depth", "diameter", "depthRound", "wastePct"]) {
+  if (type==="local-floor" && params.get("example")==="budget") {
+    const prices = form.dataset.locale==="pt-BR" ? [140,360,35,250] : [60,125,16,100];
+    ["primerPrice","finishPrice","laborRate","prepTotal"].forEach((key,i)=>set(key,prices[i]));
+  }
+  if (type==="coating" && ["pt-BR","es","fr","de","it"].includes(form.dataset.locale) && params.get("example")==="sika") {
+    for (const [key,value] of Object.entries({dimensionMode:"area",areaUnit:"sqm",surfaceArea:36,coverageMethod:"mass",massRate:0.28,density:form.dataset.locale==="de"?1.48:1.4,coats:2,wastePct:10,edgePct:0,pricePerGallon:form.dataset.locale==="pt-BR"?85:28})) set(key,value);
+  }
+  const language=params.get("fromLang");
+  if (["de","it"].includes(language)) {
+    const isCoverage=slug==="epoxy-coverage-calculator";
+    const notice=document.createElement("p");
+    notice.className="field-note";
+    notice.lang=language;
+    notice.textContent=language==="de" ? "Dieser Rechner ist auf Englisch." : "Questo calcolatore è in inglese.";
+    if (isCoverage) {
+      notice.textContent+=language==="de" ? " Fläche in m² und Materialpreis pro Liter eingeben. Der Preis pro m² enthält keine Arbeitskosten." : " Inserisci area in m² e prezzo al litro. Il costo al m² esclude la manodopera.";
+      form.dataset.currency="EUR";
+      form.dataset.priceUnit="liter";
+      for(const [key,value] of Object.entries({areaUnit:"sqm",surfaceArea:20,coverageMethod:"label",coverageUnit:"sqm-liter",coverageRate:5,edgePct:0,kitUnit:"liters",kitCoverageUnit:"sqm-liter",kitCoverageRate:5,availableKitUnit:"liters"})) set(key,value);
+      set("pricePerGallon",28).closest(".field").querySelector("span").textContent="Material price (EUR / L)";
+    }
+    form.prepend(notice);
+  }
+  if (localized && type === "countertop" && params.get("example") === "kitchen") {
+    handleUnitChange(form, "metric");
+    const values = { ...kitchen, unit:"metric", length:250, width:60, runLength:300, runWidth:60,
+      cutoutLength:60, cutoutWidth:50, edgeLength:400, edgeHeight:5, thickness:2, thicknessUnit:"mm", wastePct:10 };
+    for (const [name, value] of Object.entries(values)) set(name, value);
+    form.querySelector("[data-countertop]").open = true;
+    updateUnitLabels(form);
+  }
+  if (slug === "countertop-epoxy-calculator" && params.get("example") === "kitchen") {
+    handleUnitChange(form, "imperial");
+    for (const [name, value] of Object.entries(kitchen)) set(name, value);
+    form.querySelector("[data-countertop]").open=true;
+    updateUnitLabels(form);
+  }
+  if (params.get("from") === "quick" && ["coating", "local-floor"].includes(type)) {
+    const metric = params.get("unit") === "metric";
+    const area = Number(params.get("length")) * Number(params.get("width")) * (metric ? 1 : 0.3048 ** 2);
+    const rate = Number(params.get("coverageRate")) * (metric ? 1 : 0.3048 ** 2) / 3.785411784;
+    if (Number.isFinite(area) && area > 0 && Number.isFinite(rate) && rate > 0) {
+      set("surfaceArea", roundForInput(area));
+      for (const key of ["coats", "wastePct"]) if (params.has(key)) set(key, params.get(key));
+      if (type === "coating") {
+        set("dimensionMode", "area");
+        set("areaUnit", "sqm");
+        set("coverageMethod", "label");
+        set("coverageUnit", "sqm-liter");
+        set("coverageRate", roundForInput(rate));
+        set("edgePct", 0);
+      }
+    }
+  }
+  if ((type === "general" || floorCoverage) && params.get("from") === "quick") {
+    const fields = floorCoverage ? ["length", "width", "coats", "coverageRate", "wastePct"] :
+      ["length", "width", "depth", "diameter", "depthRound", "wastePct"];
+    for (const name of fields) {
       const value = params.get(name);
       if (value && /^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(value) && Number.isFinite(Number(value))) set(name, value);
     }
@@ -3021,29 +3236,51 @@ function applyQueryPresets(form, params) {
       set("surfaceArea", roundForInput(areaSqFt));
     }
   }
-  if (loadFloorExample) {
-    set("coats", 2);
-    set("coverageRate", 160);
-    set("wastePct", 7);
-    set("kitUnit", "gallons");
-    set("kitSize", 3).closest("details").open = true;
+  if (floorCoverage && areaSqFt > 0) {
+    for(const key of ["coverageRate","coats","wastePct","kitSize"]) {
+      const value=params.get(key);
+      if(value && Number.isFinite(Number(value)) && Number(value)>=0) set(key,value);
+    }
+    if (params.has("kitSize") && ["gallons","liters"].includes(params.get("kitUnit"))) {
+      set("kitUnit",params.get("kitUnit"));
+      form.elements.kitSize.closest("details").open=true;
+    }
+  }
+  if (garageExample && !(areaSqFt>0)) {
+    set("floorMeasure","dimensions");
+    set("sizePreset",garage.length+"x"+garage.width);
+    set("length",garage.length);
+    set("width",garage.width);
+  }
+  if (loadFloorExample || garageExample) {
+    for (const [name, value] of Object.entries(floorCoating)) set(name, value);
+    form.elements.kitSize.closest("details").open = true;
+  }
+  if (type === "floor-cost" && params.get("example") === "garage") {
+    for (const [name, value] of Object.entries(garage)) set(name, value);
   }
   const product = params.get("pourProduct");
   if (Object.hasOwn(POUR_PRODUCTS, product)) set("pourProduct", product)?.closest("details")?.setAttribute("open", "");
 
   if (loadRiverExample) {
-    const example = {
-      riverMode: "segment", length: 72, depth: 3,
-      segmentWidth1: 3, segmentWidth2: 5, segmentWidth3: 7, wastePct: 10,
-      maxDepth: 1, maxBatchLiters: 4, mixRatio: "2:1", kitUnit: "gallons", kitSize: 1.5,
-      pourProduct: "custom"
-    };
-    for (const [name, value] of Object.entries(example)) set(name, value);
+    if (localized) handleUnitChange(form, "metric");
+    const values = localized ? {unit:"metric",riverMode:"segment",length:180,depth:3.8,segmentWidth1:12,
+      segmentWidth2:15,segmentWidth3:18,wastePct:12,maxDepth:"",maxBatchLiters:"",maxLayerLiters:""} : river;
+    for (const [name, value] of Object.entries(values)) set(name, value);
     form.querySelectorAll('[name="includeSeepage"], [name="includeSeal"]').forEach(input => { input.checked = false; });
     form.querySelector('[name="maxDepth"]').closest("details").open = true;
   }
 
   const mold = params.get("moldPreset");
+  if(type==="mold" && params.get("example")==="six"){
+    for(const [k,v] of Object.entries({moldMethod:"capacity",capacityMl:35,count:6,wastePct:10})) set(k,v);
+  }
+  if(type==="mix-ratio" && params.get("example")==="fathom"){
+    for(const [k,v] of Object.entries({mixUnit:"g",quantity:144,ratioA:100,ratioB:44,batchCount:1})) set(k,v);
+  }
+  if(type==="coating" && params.get("example")==="liter"){
+    for(const [k,v] of Object.entries({coverageGoal:"stock",stockQuantity:1,stockUnit:"L",stockMethod:"wet",stockThickness:1,coats:1,wastePct:0,edgePct:0})) set(k,v);
+  }
   if (slug === "resin-mold-calculator" && ["jewelry", "tray"].includes(mold)) {
     if (!["geometry", "capacity"].includes(params.get("moldMethod"))) set("moldMethod", "capacity");
     set("capacityMl", mold === "jewelry" ? "3" : "442.45");
@@ -3052,14 +3289,78 @@ function applyQueryPresets(form, params) {
   }
 }
 
+// The three quick projects remember measurements separately while sharing a unit selector.
 function initCalculator(form) {
   const shell = form.closest(".calculator-shell");
   capturePanelFallbacks(shell);
+  if (form.dataset.calculatorType === "instant") return;
+  form.addEventListener("submit", e => e.preventDefault());
+  const sticky=panelRoot(shell).querySelector("[data-sticky-summary]");
+  if (sticky) {
+    const inputs = shell.querySelector(".calculator-panel");
+    const summary = shell.querySelector(".result-panel");
+    // Put the explanation on the shorter side, or across both when heights match.
+    const layout = new ResizeObserver(() => {
+      const difference = inputs.offsetHeight - summary.offsetHeight;
+      const next = difference > 115 ? "right" : difference < -115 ? "left" : "across";
+      if (shell.dataset.explanation !== next) shell.dataset.explanation = next;
+    });
+    layout.observe(inputs);
+    layout.observe(summary);
+  }
   const unit = form.querySelector('[name="unit"]');
   form.dataset.unitState = unit?.value || "";
-  const params = new URLSearchParams(window.location.search);
+  const quick = location.hash.startsWith("#quick=");
+  const params = new URLSearchParams(quick ? location.hash.slice(7) : location.search);
+  if (quick) requestAnimationFrame(() => document.getElementById("calculator")?.scrollIntoView());
   applyQueryPresets(form, params);
   setupBudgetZones(form, params.get("example") === "garage-basement");
+  form.querySelectorAll("button[data-density]").forEach(button=>button.onclick=()=>{
+    form.elements.stockDensity.value=button.dataset.density;
+    compute(form);
+  });
+  form.querySelectorAll("[data-stock-mm]").forEach(button => button.onclick = () => {
+    form.elements.stockThickness.value = button.dataset.stockMm;
+    compute(form);
+  });
+  form.querySelectorAll("[data-stock-amount]").forEach(button => button.onclick = () => {
+    form.elements.stockQuantity.value = button.dataset.stockAmount;
+    form.elements.stockUnit.value = button.dataset.stockUnit;
+    form.querySelectorAll('[data-pill-name="stockUnit"] button').forEach(option => {
+      const active = option.dataset.value === button.dataset.stockUnit;
+      option.classList.toggle("is-active", active);
+      option.setAttribute("aria-pressed",String(active));
+    });
+    updateConditionalGroups(form);
+    compute(form);
+  });
+  if (form.dataset.calculatorType === "mix-ratio") {
+    const {mixUnit, quantity, ratioA, ratioB, batchCount} = form.elements;
+    const note = form.querySelector("[data-basis-note]");
+    const unitScale = { mL: 1, L: 1000, "fl oz": 29.5735295625, "US gal": 3785.411784,
+      g: 1, kg: 1000, oz: 28.349523125, lb: 453.59237 };
+    let previous = mixUnit.value;
+    mixUnit.addEventListener("change", () => {
+      if (MIX_RATIO_UNITS[mixUnit.value].basis !== MIX_RATIO_UNITS[previous].basis) {
+        quantity.value = ratioA.value = ratioB.value = "";
+        note.hidden = false;
+      } else if (quantity.value) {
+        quantity.value = roundForInput(quantity.valueAsNumber * unitScale[previous] / unitScale[mixUnit.value]);
+      }
+      previous = mixUnit.value;
+    });
+    form.querySelectorAll("[data-mix]").forEach(button => button.onclick = () => {
+      const mass = button.dataset.mix === "weight";
+      mixUnit.value = mass ? "g" : "mL";
+      previous = mixUnit.value;
+      quantity.value = mass ? 290 : 300;
+      ratioA.value = mass ? 100 : 1;
+      ratioB.value = mass ? 45 : 1;
+      batchCount.value = 2;
+      note.hidden = true;
+      compute(form);
+    });
+  }
   form.querySelectorAll("[data-pill-toggle]").forEach((toggle) => {
     const value = toggle.querySelector("input")?.value;
     toggle.querySelectorAll(".pill-toggle__btn").forEach((button) => {
@@ -3068,7 +3369,12 @@ function initCalculator(form) {
     });
   });
   const coverageRateFactors = { "sqft-gallon": 0.09290304 / 3.785411784, "sqm-liter": 1 };
+  const volumeFactors = { gallons: 3.785411784, liters: 1 };
+  const convertedFields = { packageUnit: "packageLb", areaUnit: "surfaceArea", thicknessUnit: "thickness", coverageUnit: "coverageRate",
+    kitCoverageUnit: "kitCoverageRate", kitUnit: "kitSize", availableKitUnit: "availableKitSize", costUnit: "quantity" };
   const unitFactors = {
+    packageUnit: {lb: KG_PER_LB, kg: 1},
+    kitUnit: volumeFactors, availableKitUnit: volumeFactors, costUnit: volumeFactors,
     areaUnit: { sqft: 144, sqm: 10000 / CM_PER_INCH ** 2 },
     thicknessUnit: { in: 1, mm: 1 / 25.4, mil: 0.001 },
     coverageUnit: coverageRateFactors,
@@ -3078,15 +3384,9 @@ function initCalculator(form) {
   updateConditionalGroups(form);
   compute(form);
 
-  const debouncedCompute = debounce(() => compute(form));
 
   form.addEventListener("input", (event) => {
-    if (event.target instanceof HTMLInputElement && event.target.type === "number") {
-      debouncedCompute();
-      return;
-    }
-
-    compute(form);
+    if (event.target.type === "number" || event.target.type === "text") compute(form);
   });
 
   form.addEventListener("change", (event) => {
@@ -3097,7 +3397,7 @@ function initCalculator(form) {
       handleUnitChange(form, target.value);
     }
     if (unitFactors[target.name]) {
-      const valueField = { areaUnit: "surfaceArea", thicknessUnit: "thickness", coverageUnit: "coverageRate", kitCoverageUnit: "kitCoverageRate" }[target.name];
+      const valueField = convertedFields[target.name];
       const input = form.querySelector(`[name="${valueField}"]`);
       const previous = previousUnits[target.name];
       const next = target.value;
@@ -3135,6 +3435,18 @@ function initCalculator(form) {
 }
 
 if (typeof document !== "undefined") {
+// Following the same URL with a fragment only scrolls. Restore the example even after edits.
+document.addEventListener("click",event=>{
+  const a=event.target.closest("a[href]");
+  if (!a || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const target=new URL(a.href);
+  if (target.origin===location.origin && target.pathname===location.pathname &&
+      target.search===location.search && target.searchParams.has("example") && target.hash==="#calculator") {
+    event.preventDefault();
+    history.replaceState(history.state,"",a.href);
+    location.reload();
+  }
+});
 document.querySelectorAll(".calculator-root").forEach((form) => {
   if (form instanceof HTMLFormElement) {
     initCalculator(form);

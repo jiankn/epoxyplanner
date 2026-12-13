@@ -1,0 +1,65 @@
+{
+  "garage": [
+    "Compare two garage quotes",
+    "Match the scope first|A 400 ft² garage has two bids. One omits prep.",
+    "Find the missing fee|A costs $2,300. B costs $2,100 before prep.",
+    "Test the break-even point|Adding $200 to B makes the two totals equal.",
+    "Compare completed bids|At $350 for prep, B costs $2,450. A saves $150."
+  ],
+  "river": [
+    "Measure an uneven river",
+    "Mark equal sections|Divide a 72 in channel into three 24 in runs.",
+    "Measure across each run|Use representative widths of 3, 5 and 7 inches.",
+    "Add the section volumes|At 3 in deep, the channel holds 1,080 cubic inches.",
+    "Check the purchase|With 10% extra, allow 5.14 US gal. Four 1.5 gal kits."
+  ],
+  "ratio": [
+    "Read the ratio basis",
+    "Check the exact product|TotalBoat Fathom lists two different A to B ratios.",
+    "By volume   /   2 to 1|A 300 mL total splits into 200 mL A and 100 mL B.",
+    "By weight   /   100 to 44|A separate 144 g example uses 100 g A and 44 g B.",
+    "Keep the basis consistent|These are two examples. Do not treat mL as grams."
+  ],
+  "counter": [
+    "Avoid double-counting a corner",
+    "Measure the main run|96 × 24 in gives 16 square feet.",
+    "Stop at the inside corner|Add a 36 × 24 in return for 6 more square feet.",
+    "Deduct the opening|A 24 × 24 in opening removes 4 square feet.",
+    "Include coated edges|120 × 1.5 in adds 1.25 ft². Total area is 19.25 ft²."
+  ],
+  "deep": [
+    "Layers and batches",
+    "Read both limits|Illustrative arithmetic only. Follow your product sheet.",
+    "Count vertical lifts|A 3 in depth with a 1 in limit needs three lifts.",
+    "Split each lift|Each 6 L lift needs two mixes under a 4 L cap.",
+    "Count the mixes|Six batches of 3 L make three lifts of 6 L each."
+  ],
+  "flake": [
+    "Divide a flake blend",
+    "Start with total weight|Example blend for a 40 lb order. Colors are illustrative.",
+    "Allocate the main color|60% of 40 lb gives 24 lb of slate.",
+    "Add two accents|30% gives 12 lb of silver. 10% gives 4 lb of blue.",
+    "Round each color separately|Buy nine 5 lb bags. Keep 5 lb unmixed."
+  ],
+  "mold": [
+    "Plan a mold batch",
+    "Read one cavity|Use a measured capacity. This example uses 35 mL.",
+    "Count the cavities|Six equal cavities hold 210 mL in total.",
+    "Include a reserve|A 10% reserve adds 21 mL. Plan for 231 mL.",
+    "Check remaining stock|A 250 mL supply leaves 19 mL after the allowance."
+  ],
+  "coverage": [
+    "One liter at three thicknesses",
+    "Hold the volume fixed|One liter equals 1,000 cubic centimeters.",
+    "At 0.5 mm wet|One liter covers 2 m² before losses.",
+    "At 1 mm wet|Twice the thickness cuts coverage to 1 m².",
+    "At 2 mm wet|One liter now covers 0.5 m². Check the product limits."
+  ],
+  "cobertura": [
+    "Un litro a tres espesores",
+    "Volumen fijo|Un litro equivale a 1.000 centímetros cúbicos.",
+    "A 0,5 mm en húmedo|Un litro cubre 2 m² antes de las pérdidas.",
+    "A 1 mm en húmedo|Al duplicar el espesor la superficie baja a 1 m².",
+    "A 2 mm en húmedo|Solo cubre 0,5 m². Consulta la ficha del producto."
+  ]
+}

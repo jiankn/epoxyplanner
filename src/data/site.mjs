@@ -8,12 +8,14 @@ import { FLOOR_COST_RATES, floorCostRange } from "../assets/floor-cost-rates.js"
 import { basementEpoxyFloorCost, epoxyFloorProsAndCons, howToEpoxyGarageFloor, polyasparticVsEpoxy } from "./floor-guides-2026-11.mjs";
 import { flakeCalculatorContent, floorThicknessCalculator, floorThicknessContent, floorSystemsLastmod } from "./floor-systems-2026-11.mjs";
 import {
-  applyMultilingualAlternates,
   createLanguageMarketCards,
-  createMultilingualRedirectPresets,
-  createMultilingualRedirects,
   createMultilingualWave1Pages
 } from "./multilingual-wave-1.mjs";
+import {
+  applyFullMultilingualAlternates,
+  buildFullLocalizedPages,
+  retainedLanguageAliases
+} from "./i18n/assemble.mjs";
 import {
   applyDecember2026Consolidation,
   consolidationRedirectPresets,
@@ -47,9 +49,11 @@ export const site = {
   ],
   languageNav: [
     { label: "English", shortLabel: "EN", hreflang: "en", slug: "", flag: "🇺🇸" },
-    { label: "Português BR", shortLabel: "PT-BR", hreflang: "pt-BR", slug: "pt-br/consumo-resina-epoxi-por-m2", flag: "🇧🇷" },
-    { label: "Español", shortLabel: "ES", hreflang: "es", slug: "es/consumo-resina-epoxi-por-m2", flag: "🇪🇸" },
-    { label: "Français", shortLabel: "FR", hreflang: "fr", slug: "fr/quantite-resine-epoxy-par-m2", flag: "🇫🇷" }
+    { label: "Português BR", shortLabel: "PT-BR", hreflang: "pt-BR", slug: "pt-br", flag: "🇧🇷" },
+    { label: "Español", shortLabel: "ES", hreflang: "es", slug: "es", flag: "🇪🇸" },
+    { label: "Deutsch", shortLabel: "DE", hreflang: "de", slug:"de" },
+    { label: "Italiano", shortLabel: "IT", hreflang: "it", slug:"it" },
+    { label: "Français", shortLabel: "FR", hreflang: "fr", slug: "fr", flag: "🇫🇷" }
   ],
   footerNav: [
     { label: "Calculators", slug: "epoxy-calculator" },
@@ -436,7 +440,7 @@ const mixRatios = [[1, 1], [2, 1], [3, 1]];
 
 const firstBatchPages = createFirstBatchPages({ calculatorPage, guidePage });
 const multilingualWave1Pages = createMultilingualWave1Pages({ calculatorPage, infoPage });
-const languageMarketCards = createLanguageMarketCards();
+const languageMarketCards = createLanguageMarketCards(multilingualWave1Pages);
 
 const basePages = [
   infoPage({
@@ -1695,7 +1699,7 @@ const basePages = [
         body:
           "An off-ratio mix may not cure, or may cure with weaker properties. Typical signs are soft or sticky spots, areas that never cure, cracking, and excess shrinkage. Changing the amount of hardener does not fix a pour; follow the label ratio.",
         links: [
-          { label: "Crosslink Technology: mix ratio related problems", url: "https://crosslinktech.com/support/trouble-shooting-guide/mix-ratio-related-problems.html" }
+          { label: "WEST SYSTEM dispensing and mixing", url: "https://www.westsystem.com/us/instruction/epoxy-basics/dispensing-and-mixing/" }
         ]
       }
     ],
@@ -2099,7 +2103,7 @@ const basePages = [
         points: [
           "Information you choose to send by email, such as your name, email address, and message contents.",
           "Basic technical and server data that may be logged by the hosting provider, such as IP address, browser type, referrer, and request time.",
-          "Technical information processed by Google advertising services, including cookies, IP address, device/browser information and advertising identifiers. A separate site analytics tag is not installed in the current site code."
+          "Technical information processed by Google advertising services, including cookies, IP address, device/browser information and advertising identifiers. Cloudflare may add a web analytics beacon to measure page visits and loading performance."
         ]
       },
       {
@@ -2118,7 +2122,7 @@ const basePages = [
       {
         title: "Third-party services",
         body:
-          "Cloudflare hosts and protects the site and may process request logs. Google Fonts supplies typefaces, and Google AdSense and participating advertising providers process advertising data. Where a Google privacy message is shown, it identifies the participating providers and their purposes. Providers handle information under their own privacy policies.",
+          "Cloudflare hosts and protects the site and may process request logs. Fonts are served from this site. Google AdSense and participating advertising providers process advertising data. Where a Google privacy message is shown, it identifies the participating providers and their purposes. Providers handle information under their own privacy policies.",
         links: [
           { label: "Cloudflare privacy policy", url: "https://www.cloudflare.com/privacypolicy/" },
           { label: "Google privacy policy", url: "https://policies.google.com/privacy" },
@@ -2130,7 +2134,7 @@ const basePages = [
         body:
           "You can opt out of personalized Google advertising in Google Ads Settings. Other advertising vendors may offer their own opt-out controls, and participating providers can be managed through the industry choices link below. These controls do not necessarily remove all ads; non-personalized ads may still use data for permitted purposes such as measurement or fraud prevention.",
         links: [
-          { label: "Google Ads Settings: manage personalized advertising", url: "https://www.google.com/settings/ads" },
+          { label: "Google Ads Settings: manage personalized advertising", url: "https://myadcenter.google.com/" },
           { label: "Industry advertising opt-out choices", url: "https://optout.aboutads.info/" }
         ]
       },
@@ -2244,8 +2248,7 @@ const basePages = [
     sections: [],
     includeInSitemap: true,
     lastmod: "2026-11-16"
-  }),
-  ...multilingualWave1Pages
+  })
 ];
 
 // 按 GSC 数据合并的重复意图页：旧地址 301 到保留页，站内所有链接在构建时改写到新地址。
@@ -2263,7 +2266,7 @@ const rawRedirects = {
   ...remediationRedirects,
   ...reviewRedirects,
   ...consolidationRedirects,
-  ...createMultilingualRedirects()
+  ...retainedLanguageAliases
 };
 export const redirects = Object.fromEntries(
   Object.entries(rawRedirects).map(([from, to]) => {
@@ -2277,8 +2280,7 @@ export const redirects = Object.fromEntries(
 export const redirectPresets = {
   ...earlierRedirectPresets,
   ...reviewRedirectPresets,
-  ...consolidationRedirectPresets,
-  ...createMultilingualRedirectPresets()
+  ...consolidationRedirectPresets
 };
 
 function resolveSlug(slug) {
@@ -2414,18 +2416,21 @@ const preparedPages = basePages.filter((page) => !Object.hasOwn(redirects, page.
     lastmod: addition.lastmod || "2026-10-03"
   } : page);
 });
-const livePages = fillGuideHub(
+const enLivePages = fillGuideHub(
   improvePages(preparedPages)
     .map(applyReviewImprovements)
     .map(applyDecember2026Consolidation)
     .map(rewriteLinks)
 );
+const localizedPages = buildFullLocalizedPages(multilingualWave1Pages, enLivePages);
+const livePages = [...enLivePages, ...localizedPages];
 const liveSlugs = new Set(livePages.map((page) => page.slug));
 for (const [from, to] of Object.entries(redirects)) {
+  if (liveSlugs.has(from)) throw new Error(`Redirect collides with live page: /${from}/`);
   if (!liveSlugs.has(to)) throw new Error(`Redirect target missing: /${from}/ -> /${to}/`);
 }
 
-export const pages = applyMultilingualAlternates(livePages).map((page) => ({
+export const pages = applyFullMultilingualAlternates(livePages).map((page) => ({
   ...page,
   alternates: page.alternates && Object.fromEntries(Object.entries(page.alternates).filter(([, slug]) => liveSlugs.has(slug)))
 }));

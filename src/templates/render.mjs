@@ -1,9 +1,17 @@
+import { toolText } from "../assets/tool-text.js";
+import { stockText, floorText, priceText } from "../assets/project-math.js";
+import { renderNavigation } from "./navigation.mjs";
+import { renderCheck, densityChoices } from "./checks.mjs";
+import { pageArt, renderLibrary } from "./library.mjs";
+import { instantHome } from "./instant.mjs";
 import { plannerText } from "../assets/planner-text.js";
 import { TOTALBOAT_TABLETOP_KITS } from "../assets/totalboat-tabletop-kits.js";
 import { POUR_PRODUCTS } from "../assets/pour-products.js";
 import { MIX_RATIO_UNITS } from "../assets/calculator.js";
 import { renderMeasurement } from "./measurement.mjs";
 import { siteSearchCopy } from "../assets/site-search.js";
+import { resolveLocaleTarget, getLocalizedSlug, LOCALE_META } from "../data/i18n/routes.mjs";
+import { getUiLocale } from "../data/i18n/ui-locales.mjs";
 
 const FORM_TEMPLATES = {
   general: ({ page }) => `
@@ -45,6 +53,8 @@ const FORM_TEMPLATES = {
   `,
   coverage: ({ page }) => coatingForm(page),
   coating: ({ page }) => coatingForm(page),
+  "local-price": ({ page }) => localPriceForm(page),
+  "local-floor": ({ page }) => localFloorForm(page),
   countertop: ({ page }) => coatingForm(page),
   "area-cost": ({ page }) => coatingForm(page, true),
   "seal-coat": ({ page }) => coatingForm(page, false, true),
@@ -84,8 +94,8 @@ const FORM_TEMPLATES = {
       ${numberField("Average width", "avgWidth", "6", "0.1")}
     </div>
     <div class="field-grid field-grid--two checkbox-row">
-      ${checkboxField("Add seepage buffer", "includeSeepage", true)}
-      ${checkboxField("Add seal-coat buffer", "includeSeal", true)}
+      ${checkboxField("Add seepage buffer", "includeSeepage", page.defaultUnit !== "metric")}
+      ${checkboxField("Add seal-coat buffer", "includeSeal", page.defaultUnit !== "metric")}
     </div>
     <div class="segment-block is-hidden" data-segment-block>
       <div class="segment-block__head">
@@ -147,22 +157,24 @@ const FORM_TEMPLATES = {
     </div>
   `,
   "garage-floor": ({ page }) => `
-    <div class="field-grid field-grid--four">
+    <div class="field-grid field-grid--two">
       ${unitToggle(page)}
-      ${numberField("Coats", "coats", "2", "1")}
-      ${numberField("Coverage / gallon (sq ft)", "coverageRate", "160", "1")}
-      ${numberField("Waste buffer (%)", "wastePct", "7", "0.1")}
+      ${shapeSelect("Measure floor by", "floorMeasure", [["dimensions", "Dimensions"], ["area", "Area"]])}
     </div>
-    ${page.slug === "epoxy-floor-coverage-calculator" ? shapeSelect("Measure floor by", "floorMeasure", [["dimensions", "Length and width"], ["area", "Known area"]]) : ""}
-    <div class="field-grid field-grid--two"${page.slug === "epoxy-floor-coverage-calculator" ? ' data-visible-if="floorMeasure" data-visible-value="dimensions"' : ""}>
-      ${page.slug === "epoxy-floor-coverage-calculator" ? shapeSelect("Garage size", "sizePreset", [["custom", "Custom size"], ["20x20", "20 × 20 ft"], ["22x22", "22 × 22 ft"], ["24x24", "24 × 24 ft"]]) : ""}
+    <div class="field-grid field-grid--two" data-visible-if="floorMeasure" data-visible-value="dimensions">
+      ${shapeSelect("Garage size", "sizePreset", [["custom", "Custom size"], ["20x20", "20 × 20 ft"], ["22x22", "22 × 22 ft"], ["24x24", "24 × 24 ft"]])}
       ${numberField("Length", "length", "22", "0.1")}
       ${numberField("Width", "width", "20", "0.1")}
     </div>
-    ${page.slug === "epoxy-floor-coverage-calculator" ? `<div class="is-hidden" data-visible-if="floorMeasure" data-visible-value="area">
+    <div class="is-hidden" data-visible-if="floorMeasure" data-visible-value="area">
       ${numberField("Floor area (ft²)", "floorArea", "440", "0.1")}
-    </div>` : ""}
-    ${numberField("Price / gallon", "pricePerGallon", "62", "0.01")}
+    </div>
+    <div class="field-grid field-grid--two">
+      ${numberField("Coats", "coats", "2", "1")}
+      ${numberField("Coverage / gallon (sq ft)", "coverageRate", "160", "any")}
+      ${numberField("Waste buffer (%)", "wastePct", "7", "0.1")}
+      ${numberField("Price / gallon", "pricePerGallon", "62", "0.01")}
+    </div>
   `,
   // 地坪包工包料成本：费率和出处在 src/assets/floor-cost-rates.js
   "floor-cost": () => `
@@ -210,7 +222,7 @@ const FORM_TEMPLATES = {
     </div>
   `,
   // 彩砂撒布量：费率表在 src/assets/calculator.js 的 FLAKE_RATES
-  flake: () => `
+  flake: ({page}) => `
     <div class="field-grid field-grid--two">
       ${numberField("Floor area", "surfaceArea", "400", "0.1")}
       ${shapeSelect("Area unit", "areaUnit", [["sqft", "ft²"], ["sqm", "m²"]])}
@@ -235,7 +247,8 @@ const FORM_TEMPLATES = {
     </div>
     <div class="field-grid field-grid--three">
       ${numberField("Waste buffer (%)", "wastePct", "10", "0.1")}
-      ${numberField("Box or bag size (lb)", "packageLb", "40", "0.1")}
+      ${numberField("Box or bag size (lb)", "packageLb", page.defaultUnit === "metric" ? "10" : "40", "0.1")}
+      ${shapeSelect("Unit", "packageUnit", [["lb","lb"],["kg","kg"]], page.defaultUnit === "metric" ? "kg" : "lb")}
       ${numberField("Price per box (optional)", "packagePrice", "", "0.01")}
     </div>
   `,
@@ -253,7 +266,6 @@ const FORM_TEMPLATES = {
       ${numberField("Coats", "coats", "2", "1")}
       ${numberField("Waste buffer (%)", "wastePct", "10", "0.1")}
     </div>
-    <p class="field-note">Volume solids is on the product data sheet. 100% solids epoxy keeps its full wet thickness; water-based kits are often near 50%.</p>
   `,
   "void-fill": ({ page }) => `
     <div class="field-grid field-grid--four">
@@ -381,11 +393,15 @@ const FORM_TEMPLATES = {
     </div>
   `,
   "mix-ratio": () => `
+    <div class="sample-actions"><button type="button" data-mix="volume">300 mL · 1:1</button><button type="button" data-mix="weight">290 g · 100:45</button></div>
+    <p class="field-note"><a href="#label-library">Use a manufacturer's ratio ↓</a> <span data-current-product role="status"></span></p>
+    <p data-basis-note hidden role="status">The measuring basis changed. Enter the new total and both parts from the label. Weight and volume ratios can differ.</p>
     <div class="field-grid field-grid--two">
       ${numberField("Total mixed batch", "quantity", "300", "any")}
       ${shapeSelect("Batch unit and ratio basis", "mixUnit", Object.entries(MIX_RATIO_UNITS).map(([unit, { label, basis }]) => [unit, `${label} · ${basis}`]))}
       ${numberField("Part A ratio (resin)", "ratioA", "2", "any")}
       ${numberField("Part B ratio (hardener)", "ratioB", "1", "any")}
+      ${numberField("Equal batches", "batchCount", "1", "1")}
     </div>
   `,
   converter: () => `
@@ -397,16 +413,17 @@ const FORM_TEMPLATES = {
         ["quarts", "Quarts"],
         ["fluidOunces", "Fluid ounces"],
         ["liters", "Liters"],
-        ["milliliters", "Milliliters"]
+        ["kilograms", "kg"], ["grams", "g"], ["cm3", "cm³"], ["milliliters", "Milliliters"]
       ])}
       ${shapeSelect("To unit", "toUnit", [
         ["gallons", "Gallons"],
         ["quarts", "Quarts"],
         ["fluidOunces", "Fluid ounces"],
         ["liters", "Liters"],
-        ["milliliters", "Milliliters"],
+        ["kilograms", "kg"], ["grams", "g"], ["cm3", "cm³"], ["milliliters", "Milliliters"],
         ["cubicInches", "Cubic inches"]
       ])}
+      <div data-conversion-density>${numberField("Mixed density (kg/L)", "density", "1.10", "any")}</div>
       ${shapeSelect("Display system", "unit", [
         ["imperial", "Imperial"],
         ["metric", "Metric"]
@@ -448,7 +465,7 @@ function renderVisual(visual) {
   return `
     <section class="section visual-section">
       <figure class="visual-guide">
-        <img src="${escapeHtml(visual.src)}" width="${escapeHtml(visual.width || 1200)}" height="${escapeHtml(visual.height || 675)}" alt="${escapeHtml(visual.alt || "")}" loading="lazy" decoding="async" />
+        <a href="${escapeHtml(visual.src)}"><img src="${escapeHtml(visual.src)}" width="${escapeHtml(visual.width || 1200)}" height="${escapeHtml(visual.height || 675)}" alt="${escapeHtml(visual.alt || "")}" loading="lazy" decoding="async" /></a>
         ${visual.caption ? `<figcaption>${escapeHtml(visual.caption)}</figcaption>` : ""}
       </figure>
     </section>
@@ -456,7 +473,7 @@ function renderVisual(visual) {
 }
 
 function uiText(page, key, fallback) {
-  return page?.ui?.[key] || fallback;
+  return page?.ui?.[key] || (page?.locale && page.locale !== "en" ? getUiLocale(page.locale)?.[key] : null) || fallback;
 }
 
 function categoryLabel(page, localePage = page) {
@@ -466,11 +483,26 @@ function categoryLabel(page, localePage = page) {
 }
 
 function localizeFormMarkup(markup, page) {
-  const replacements = Object.entries(page?.ui?.formReplacements || {}).sort(([a], [b]) => b.length - a.length);
-  const translate = (text) => replacements.reduce(
+  const localeDefaults = page?.locale && page.locale !== "en" ? (getUiLocale(page.locale)?.formReplacements || {}) : {};
+  const merged = { ...localeDefaults, ...(page?.ui?.formReplacements || {}) };
+  const replacements = Object.entries(merged).sort(([a], [b]) => b.length - a.length);
+  const translate = (text) => {
+    const key = text.trim().replaceAll("&#39;", "'").replaceAll("&apos;", "'");
+    const direct = toolText(page.locale, key);
+    if (direct !== key) return escapeHtml(direct);
+    const unit = { "Cubic inches":"in³", Quarts:"US qt", Gallons:"US gal", "Fluid ounces":"US fl oz", Milliliters:"mL", Liters:"L" }[key];
+    if (typeof unit === "string") return unit;
+    if (/ · (volume|weight)$/.test(key)) {
+      const symbol = key.match(/\(([^)]+)\)/)?.[1] || (key.includes("gallons") ? "US gal" : "L");
+      return escapeHtml(symbol+" · "+toolText(page.locale,key.split(" · ")[1]));
+    }
+    if (key.endsWith("kit price ($)")) return escapeHtml(toolText(page.locale,"Price")+" · "+key.split(" kit")[0]+" ("+page.currency+")");
+    if (/^Group [23] /.test(key)) return "№ "+key[6]+" · "+(key.includes("capacity")?"mL":"×");
+    return replacements.reduce(
     (current, [source, replacement]) => current.replaceAll(escapeHtml(source), escapeHtml(replacement)),
     text
   );
+  };
   // Localize display text and accessible names. Field names, option values and data attributes are JS contracts.
   let localized = replacements.length ? markup.replace(/<[^>]+>|[^<]+/g, (part) => part.startsWith("<")
     ? part.replace(/\baria-label="([^"]+)"/g, (_, label) => 'aria-label="' + translate(label) + '"')
@@ -478,7 +510,7 @@ function localizeFormMarkup(markup, page) {
 
   if (page?.priceUnit === "liter") {
     localized = localized
-      .replace(/name="pricePerGallon" value="[\d.]+"/g, 'name="pricePerGallon" value="28"')
+      .replace(/name="pricePerGallon" value="[\d.]+"/g, `name="pricePerGallon" value="${page.currency === "BRL" ? "85" : "28"}"`)
       .replace('name="coverageRate" value="160" step="1"', 'name="coverageRate" value="8" step="0.1"')
       .replace('name="length" value="22" step="0.1"', 'name="length" value="6" step="0.1"')
       .replace('name="width" value="20" step="0.1"', 'name="width" value="3" step="0.1"');
@@ -557,8 +589,10 @@ function priceField(page = {}) {
 function budgetZone(first) {
   return `<fieldset class="budget-zone" data-budget-zone>
     <legend data-budget-zone-title>Area 1</legend>
-    <label class="field"><span>Area name</span><input type="text" name="zoneName" maxlength="60" value="${first ? "Garage" : ""}" /></label>
-    ${shapeSelect("Measure by", "budgetAreaMode", [["area", "Area"], ["dimensions", "Length and width"]])}
+    <div class="field-grid field-grid--two">
+      <label class="field"><span>Area name</span><input type="text" name="zoneName" maxlength="60" value="${first ? "Garage" : ""}" /></label>
+      ${shapeSelect("Measure by", "budgetAreaMode", [["area", "Area"], ["dimensions", "Length and width"]])}
+    </div>
     <div data-visible-if="budgetAreaMode" data-visible-value="area">
       ${numberField("Floor area (ft²)", "surfaceArea", first ? "400" : "", "0.1")}
     </div>
@@ -618,11 +652,11 @@ function coatingThicknessFields(page) {
   const t = (key) => plannerText(page.locale, key);
   const metric = page.defaultUnit === "metric";
   return `${numberField(t("thickness"), "thickness", metric ? "1" : "0.125", "0.001")}
-    ${shapeSelect(t("thicknessUnit"), "thicknessUnit", [["mm", "mm"], ["in", "in"], ["mil", "mil (0.001 in)"]], metric ? "mm" : "in")}`;
+    ${shapeSelect(t("thicknessUnit"), "thicknessUnit", [["mm", "mm"], ["in", "in"], ["mil", "mil"]], metric ? "mm" : "in")}`;
 }
 
 function countertopDetails() {
-  return `<details class="product-options" open>
+  return `<details class="product-options" data-countertop>
     <summary>Additional countertop surfaces</summary>
     <p class="field-note">Use non-overlapping runs. Enter both dimensions for each item you need to include.</p>
     <div class="field-grid field-grid--two">
@@ -634,28 +668,92 @@ function countertopDetails() {
   </details>`;
 }
 
+function localPriceForm(page) {
+  const w=priceText(page.locale), br=page.locale==="pt-BR";
+  const money=br?"R$":"€";
+  const field=(key,name,value)=>numberField(w[key],name,value,"any");
+  const rates=[["spread","m²/L","5"],["mass","kg/m²","0.28"],["wet","mm","0.2"]];
+  return `<input type="hidden" name="unit" value="metric">
+    <div class="field-grid field-grid--three">
+      ${field("area","surfaceArea","20")}${field("coats","coats","2")}${field("extra","wastePct","10")}
+    </div>
+    ${shapeSelect(w.method,"priceMethod",rates.map(([mode,unit])=>[mode,unit]))}
+    ${rates.map(([mode,unit,rate])=>`<div class="field-grid field-grid--two${mode==="spread"?"":" is-hidden"}" data-visible-if="priceMethod" data-visible-value="${mode}">
+      ${numberField(stockText(page.locale)[mode==="spread"?"label":mode],mode+"Rate",rate,"any")}
+      ${numberField(w.unitPrice+" ("+money+"/"+(mode==="mass"?"kg":"L")+")",mode+"Price",mode==="mass"?(br?"60":"18"):(br?"85":"25"),"any")}
+    </div>`).join("")}
+    <div class="field-grid field-grid--two">${field("labor","laborRate",br?"35":"12")}${field("prep","prepTotal",br?"250":"100")}</div>
+    ${field("bid","bidTotal",br?"1800":"600")}`;
+}
+
+function localFloorForm(page) {
+  const w = floorText(page.locale);
+  const number = (name,key,value="")=>numberField(w[key],name,value,"any");
+  return `<input type="hidden" name="unit" value="metric">
+    <div class="sample-actions"><a href="?example=budget#calculator">${w.load}</a></div>
+    <div class="field-grid field-grid--three">
+      ${number("surfaceArea","area","36")}${number("coats","coats","2")}${number("wastePct","extra","10")}
+    </div>
+    ${["primer","finish"].map((key,i)=>`<fieldset class="pack"><legend>${w[key]}</legend>
+      <div class="field-grid field-grid--three">
+        ${number(key+"Rate","rate",i?"0.25":"0.15")}${number(key+"Size","size",i?"10":"5")}${number(key+"Price","price")}
+      </div>
+    </fieldset>`).join("")}
+    <div class="field-grid field-grid--two">${number("laborRate","labor")}${number("prepTotal","prep")}</div>`;
+}
+
+function stockFields(page) {
+  const w = stockText(page.locale);
+  const t = key => plannerText(page.locale,key);
+  return `<div class="coverage-measurements is-hidden" data-visible-if="coverageGoal" data-visible-value="stock">
+    <div class="stock-presets">${[[1,"kg"],[5,"kg"],[1,"L"],[5,"L"],[20,"L"]].map(([n,u])=>`<button type="button" data-stock-amount="${n}" data-stock-unit="${u}">${n} ${u}</button>`).join("")}</div>
+    <div class="field-grid field-grid--two">
+      ${numberField(w.stock,"stockQuantity","1","any")}
+      ${shapeSelect(w.unit,"stockUnit",[["kg","kg"],["L","L"]])}
+    </div>
+    ${shapeSelect(t("coverageMethod"),"stockMethod",[["wet","mm"],["label","m²/L"],["mass","kg/m²"]])}
+    ${[["wet","stockThickness","1"],["label","stockSpread","5"],["mass","stockRate","0.25"]].map(([key,field,value])=>`<div data-visible-if="stockMethod" data-visible-value="${key}">${numberField(w[key],field,value,"any")}
+      ${key==="wet" ? `<div class="stock-presets stock-wet">${[0.5,1,2].map(mm=>`<button type="button" data-stock-mm="${mm}">${mm.toLocaleString(page.numberLocale || "en-US")} mm</button>`).join("")}</div>` : ""}</div>`).join("")}
+    <div data-stock-density>${numberField(w.density,"stockDensity","1.1","any")}<p class="field-note">${w.note}</p>${densityChoices(page.locale)}</div>
+  </div>`;
+}
+
 function coatingForm(page, areaCost = false, sealCoat = false) {
   const t = (key) => plannerText(page.locale, key);
   const metric = page.defaultUnit === "metric";
-  const reverse = page.slug === "epoxy-coverage-calculator";
+  const example = {
+    "pt-BR": ["Carregar exemplo", "Consumo por demão", "Densidade", "Preço ilustrativo, só material. Troque pelo seu preço por litro."],
+    es: ["Cargar ejemplo", "Consumo por capa", "Densidad", "Precio de ejemplo, solo material. Introduce tu precio por litro."],
+    de: ["Beispiel laden", "Verbrauch je Schicht", "Dichte", "Beispielpreis nur für das Material. Eigenen Literpreis einsetzen."],
+    it: ["Carica esempio", "Consumo per mano", "Densità", "Prezzo di esempio del solo materiale. Inserisci il tuo prezzo al litro."],
+    fr: ["Charger l’exemple", "Consommation par couche", "Masse volumique", "Prix indicatif du matériau seul. Saisissez votre prix au litre."]
+  }[page.locale];
+  const reverse = page.calculatorType === "coating";
+  const w = stockText(page.locale);
+  const kits = page.slug === "epoxy-coverage-calculator";
   const countertop = page.calculatorType === "countertop";
   const forward = `
+    ${example && page.canonicalKey === "epoxy-coverage-calculator" ? `<div class="sample-actions"><a href="?example=sika#calculator">${example[0]} · 36 m² · Sikafloor-264${page.locale === "de" ? " Plus" : ""}</a></div>` : ""}
     ${coatingAreaFields(page, areaCost || sealCoat)}
     ${countertop ? countertopDetails() : ""}
-    ${sealCoat ? '<input type="hidden" name="coverageMethod" value="label" />' : shapeSelect(t("coverageMethod"), "coverageMethod", [["thickness", t("thicknessMethod")], ["label", t("labelMethod")]])}
-    <div class="field-grid field-grid--two${sealCoat ? " is-hidden" : ""}" data-visible-if="coverageMethod" data-visible-value="thickness">
+    ${sealCoat && !metric ? '<input type="hidden" name="coverageMethod" value="label" />' : shapeSelect(t("coverageMethod"), "coverageMethod", [["thickness", t("thicknessMethod")], ["label", t("labelMethod")], ...(example ? [["mass",example[1]+" (kg/m²)"]] : [])])}
+    ${example ? `<div class="is-hidden" data-visible-if="coverageMethod" data-visible-value="mass">
+      <div class="field-grid field-grid--two">${numberField(example[1]+" (kg/m²)", "massRate", "0.28", "any")}${numberField(example[2]+" (kg/L)", "density", page.locale === "de" ? "1.48" : "1.4", "any")}</div>
+      <p class="field-note">${example[3]}</p></div>` : ""}
+    <div class="field-grid field-grid--two${sealCoat && !metric ? " is-hidden" : ""}" data-visible-if="coverageMethod" data-visible-value="thickness">
       ${coatingThicknessFields(page)}
     </div>
-    <div class="field-grid field-grid--two${sealCoat ? "" : " is-hidden"}" data-visible-if="coverageMethod" data-visible-value="label">
+    <div class="field-grid field-grid--two${sealCoat && !metric ? "" : " is-hidden"}" data-visible-if="coverageMethod" data-visible-value="label">
       ${numberField(t("coverage"), "coverageRate", metric ? "8" : sealCoat ? "42.7" : "160", "0.1")}
       ${shapeSelect(t("coverageUnit"), "coverageUnit", [["sqft-gallon", "ft² / US gal"], ["sqm-liter", "m² / L"]], metric ? "sqm-liter" : "sqft-gallon")}
     </div>
   `;
   return `
     ${reverse ? `
-      ${shapeSelect("Calculate", "coverageGoal", [["area", "Resin needed"], ["kits", "Area my kits cover"]])}
+      ${shapeSelect(w.goal, "coverageGoal", [["area", w.needed], ["stock", w.area], ...(kits ? [["kits","Area my kits cover"]] : [])])}
+      ${stockFields(page)}
       <div class="coverage-measurements" data-visible-if="coverageGoal" data-visible-value="area">${forward}</div>
-      <div class="coverage-measurements is-hidden" data-visible-if="coverageGoal" data-visible-value="kits">
+      ${kits ? `<div class="coverage-measurements is-hidden" data-visible-if="coverageGoal" data-visible-value="kits">
         <div class="field-grid field-grid--three">
           ${numberField("Kits on hand", "kitsOnHand", "2", "1")}
           ${numberField("Mixed yield per kit", "availableKitSize", "1", "0.01")}
@@ -665,7 +763,7 @@ function coatingForm(page, areaCost = false, sealCoat = false) {
           ${numberField("Label coverage per coat", "kitCoverageRate", "160", "0.1")}
           ${shapeSelect("Coverage rate unit", "kitCoverageUnit", [["sqft-gallon", "ft² / US gal"], ["sqm-liter", "m² / L"]])}
         </div>
-      </div>` : forward}
+      </div>` : ""}` : forward}
     <div class="field-grid field-grid--three">
       ${numberField(t("coats"), "coats", "1", "1")}
       ${numberField("Waste buffer (%)", "wastePct", "10", "0.1")}
@@ -675,8 +773,6 @@ function coatingForm(page, areaCost = false, sealCoat = false) {
       ${priceField(page)}
       ${areaCost ? numberField(t("otherCost"), "otherCost", "0", "0.01") : ""}
     </div>
-    ${areaCost ? `<p class="field-note">${escapeHtml(t("scope"))}</p>` : ""}
-    ${sealCoat ? `<p class="field-note">${escapeHtml(t("sealNote"))}</p>` : ""}
   `;
 }
 
@@ -690,18 +786,17 @@ function pricingForm(page) {
     ["feePct", "feePct", "10"], ["fixedFee", "fixedFee", "0.3"], ["marginPct", "marginPct", "25"]
   ];
   return `<p class="field-note">${escapeHtml(t("perPiece"))} · ${escapeHtml(page.currency || "USD")}</p>
-    <div class="field-grid field-grid--two">${fields.map(([key, name, value]) => numberField(t(key), name, value, "0.01")).join("")}</div>
-    <p class="field-note">${escapeHtml(t("pricingNote"))}</p>`;
+    <div class="field-grid field-grid--two">${fields.map(([key, name, value]) => numberField(t(key), name, value, "0.01")).join("")}</div>`;
 }
 
 function productFields(page) {
   const type = page.calculatorType;
-  if (page.compactEstimate || ["floor-cost", "floor-budget", "totalboat-kits", "converter", "pricing", "flake", "film-thickness"].includes(type)) return "";
+  if (page.compactEstimate || ["local-price", "local-floor", "mix-ratio", "floor-cost", "floor-budget", "totalboat-kits", "converter", "pricing", "flake", "film-thickness"].includes(type)) return "";
   const t = (key) => plannerText(page.locale, key);
   const mixing = type !== "cost";
   const pouring = type === "river" || type === "deep-pour";
   const showLimits = mixing && !["garage-floor", "area-cost"].includes(type);
-  const reverse = page.slug === "epoxy-coverage-calculator";
+  const reverse = page.calculatorType === "coating";
   return `<details class="product-options"${type === "deep-pour" ? " open" : ""}${reverse ? ' data-visible-if="coverageGoal" data-visible-value="area"' : ""}>
     <summary>${escapeHtml(t("productDetails"))}</summary>
     ${mixing ? `<div class="field-grid field-grid--two">
@@ -717,11 +812,11 @@ function productFields(page) {
       ${pouring ? numberField("Maximum volume in one lift (L, optional)", "maxLayerLiters", "", "0.01") : ""}
     </div>` : ""}
     ${pouring ? `
-      <p class="field-note">Enter limits for your exact product, casting size and temperature. Check the <a href="/epoxy-resin-calculators-by-brand/">manufacturer data and kit sizes</a>.</p>
+      <p class="field-note">${escapeHtml(uiText(page, "pourLimitsNote", "Enter limits for your exact product, casting size and temperature. Check the"))} <a href="${hrefFor(getLocalizedSlug("epoxy-resin-calculators-by-brand", page.locale || "en"))}">${escapeHtml(uiText(page, "brandDataLink", "manufacturer data and kit sizes"))}</a>.</p>
       <label class="field">
-        <span>Kit sizes to compare</span>
+        <span>${escapeHtml(uiText(page, "kitSizesToCompare", "Kit sizes to compare"))}</span>
         <select class="custom-select" name="pourProduct">
-          <option value="custom">Enter my own kit size</option>
+          <option value="custom">${escapeHtml(uiText(page, "enterOwnKitSize", "Enter my own kit size"))}</option>
           ${Object.entries(POUR_PRODUCTS).map(([id, { label }]) => `<option value="${id}">${escapeHtml(label)}</option>`).join("")}
         </select>
       </label>
@@ -746,10 +841,15 @@ function configuredForm(page) {
   markup += productFields(page);
   markup = localizeFormMarkup(markup, page);
   for (const [name, value] of Object.entries(page.formDefaults || {})) {
+    if (!markup.includes(`name="${name}"`)) throw new Error(`${page.slug}: unknown default ${name}`);
     markup = markup.replace(new RegExp(`(name="${name}"[^>]*?value=")[^"]*(")`, "g"), (_, before, after) => `${before}${escapeHtml(value)}${after}`);
     // 下拉框的默认项：把 selected 移到指定选项上
     markup = markup.replace(new RegExp(`<select[^>]*name="${name}"[\\s\\S]*?</select>`, "g"), (select) =>
-      select.replace(/ selected(?=>)/g, "").replace(`<option value="${escapeHtml(value)}">`, `<option value="${escapeHtml(value)}" selected>`));
+      {
+        const option = `<option value="${escapeHtml(value)}"`;
+        if (!select.includes(option)) throw new Error(`${page.slug}: invalid ${name}=${value}`);
+        return select.replace(/ selected(?=\s*>)/g, "").replace(option, option + " selected");
+      });
   }
   return markup;
 }
@@ -766,10 +866,10 @@ function segmentField(index, value) {
 function renderFaqs(faqs = [], page = {}) {
   if (!faqs.length) return "";
   return `
-    <section class="section">
+    <section class="section questions" id="questions">
       <div class="section-heading">
         <p class="eyebrow">${escapeHtml(uiText(page, "faqEyebrow", "FAQ"))}</p>
-        <h2>${escapeHtml(uiText(page, "faqHeading", "Questions people ask before buying epoxy"))}</h2>
+        <h2>${escapeHtml(uiText(page, "faqHeading", "Common questions"))}</h2>
       </div>
       <div class="faq-list">
         ${faqs
@@ -787,61 +887,24 @@ function renderFaqs(faqs = [], page = {}) {
   `;
 }
 
-function renderDirectoryList(cards) {
-  return `
-    <ul class="link-directory__list" role="list">
-      ${cards.map((card) => `
-        <li class="link-directory__item">
-          <h3>${card.slug ? `<a href="${hrefFor(card.slug)}">${escapeHtml(card.title)}</a>` : escapeHtml(card.title)}</h3>
-          ${card.text ? `<p>${escapeHtml(card.text)}</p>` : ""}
-          ${card.slug ? '<span class="link-directory__arrow" aria-hidden="true"></span>' : ""}
-        </li>
-      `).join("")}
-    </ul>
-  `;
-}
-
-function renderLinkDirectory(cards, page, pageMap) {
+function renderLinkDirectory(cards) {
   if (!cards?.length) return "";
-
-  const groups = new Map();
-  for (const card of cards) {
-    const label = card.group || categoryLabel(pageMap.get(card.slug), page);
-    if (!groups.has(label)) groups.set(label, []);
-    groups.get(label).push(card);
-  }
-
-  if (groups.size === 1) {
-    return `<div class="link-directory link-directory--flat">${renderDirectoryList(cards)}</div>`;
-  }
-
-  return `
-    <div class="link-directory">
-      ${Array.from(groups, ([label, entries]) => `
-        <div class="link-directory__group" role="group" aria-label="${escapeHtml(label)}">
-          <p class="link-directory__label" aria-hidden="true">${escapeHtml(label)}</p>
-          ${renderDirectoryList(entries)}
-        </div>
-      `).join("")}
-    </div>
-  `;
+  return `<ul class="link-directory" role="list">
+    ${cards.map(({slug, title, text}) => `<li><a href="${hrefFor(slug)}">
+      <strong>${escapeHtml(title)}</strong>${text ? `<span>${escapeHtml(text)}</span>` : ""}
+    </a></li>`).join("")}
+  </ul>`;
 }
 
 function renderRelated(page, pageMap) {
-  const cards = (page.related || [])
-    .map((slug) => pageMap.get(slug))
-    .filter(Boolean)
-    .map(({ slug, h1, description }) => ({ slug, title: h1, text: description }));
-
+  const cards = [...new Set(page.related || [])].map(slug => pageMap.get(slug)).filter(Boolean);
   if (!cards.length) return "";
-  return `
-    <section class="section">
-      <div class="section-heading">
-        <h2>${escapeHtml(uiText(page, "relatedHeading", "Related calculators and guides"))}</h2>
-      </div>
-      ${renderLinkDirectory(cards, page, pageMap)}
-    </section>
-  `;
+  return `<section class="section related-section">
+    <h2>${escapeHtml(uiText(page, "relatedHeading", "Related tools and guides"))}</h2>
+    <div class="related-links">${cards.map(card=>`<a href="${hrefFor(card.slug)}">
+      <span>${escapeHtml(categoryLabel(card,page))}</span>${escapeHtml(card.h1)}
+      <small>${escapeHtml(card.description)}</small></a>`).join("")}</div>
+  </section>`;
 }
 
 function renderBullets(title, bullets = [], className = "") {
@@ -860,15 +923,17 @@ function renderBullets(title, bullets = [], className = "") {
 
 function renderTable(table) {
   if (!table?.rows?.length) return "";
+  const stacked = table.rows.some(row=>row.some(cell=>String(cell?.label || cell).length>52))
+    || table.headers.some(label=>label.length>27);
   const renderCell = (cell) => cell?.url
     ? `<a href="${escapeHtml(cell.url)}">${escapeHtml(cell.label)}</a>`
     : escapeHtml(cell);
   return `
-    <div class="data-table-wrap">
+    <div class="data-table-wrap${stacked ? " text-table" : ""}" tabindex="0">
       <table class="data-table">
         <thead><tr>${table.headers.map((header) => `<th scope="col">${escapeHtml(header)}</th>`).join("")}</tr></thead>
         <tbody>
-          ${table.rows.map((row) => `<tr>${row.map((cell, index) => (index === 0 ? `<th scope="row">${renderCell(cell)}</th>` : `<td>${renderCell(cell)}</td>`)).join("")}</tr>`).join("")}
+          ${table.rows.map((row) => `<tr>${row.map((cell, index) => (index === 0 ? `<th scope="row">${renderCell(cell)}</th>` : `<td data-heading="${escapeHtml(table.headers[index])}">${renderCell(cell)}</td>`)).join("")}</tr>`).join("")}
         </tbody>
       </table>
     </div>
@@ -877,56 +942,38 @@ function renderTable(table) {
 }
 
 // 计算器页顶部的直接答案：问句标题 + 一段答案 + 可选表格
-function renderAnswerBlock(page) {
-  if (!page.answer) return "";
-  return `
-    <section class="section answer-section">
-      <div class="section-heading">
-        <h2>${escapeHtml(page.answerHeading)}</h2>
-      </div>
-      <p class="lead">${richText(page.answer)}</p>
-      ${renderTable(page.answerTable)}
-    </section>
-  `;
+function renderReference(page, guide = false) {
+  const art = renderVisual(page.visual);
+  const diagram = renderMeasurement(page);
+  const visuals = art && diagram
+    ? `<div class="reference-pair">${art}${diagram}</div>` : "";
+  const heading = guide && (!page.locale || page.locale === "en") ? uiText(page,"directAnswerHeading","The short answer") : page.answerHeading || page.h1;
+  const summary = page.answer ? `<div class="reference-copy">
+      <h2>${escapeHtml(heading)}</h2><p class="lead">${richText(page.answer)}</p>
+    </div>` : "";
+  const takeaways = page.takeaways?.length ? `<div class="takeaways">
+    <h3>${escapeHtml(uiText(page,"takeaways","Takeaways"))}</h3>
+    <ul class="bullet-list">${page.takeaways.map(item=>`<li>${richText(item)}</li>`).join("")}</ul>
+  </div>` : "";
+  if (!art && !diagram && !summary && !takeaways && !page.answerTable) return "";
+  return `<section class="section reference" id="reference">
+    <div class="reference-main">${summary}${visuals ? "" : art || diagram}${takeaways}</div>
+    ${visuals}${renderTable(page.answerTable)}
+  </section>`;
 }
 
-function renderGuideSections(sections = [], page, pageMap) {
-  return sections
-    .map((section) => `
-      <section class="section">
-        <div class="section-heading">
-          <h2>${escapeHtml(section.title)}</h2>
-        </div>
-        ${section.body ? `<p class="lead">${richText(section.body)}</p>` : ""}
-        ${section.cards?.length ? "" : renderTaskLinks(section.actions)}
-        ${section.points ? `<ul class="bullet-list">${section.points.map((point) => `<li>${richText(point)}</li>`).join("")}</ul>` : ""}
-        ${renderTable(section.table)}
-        ${renderSourceLinks(section.links)}
-        ${section.faqs ? renderFaqs(section.faqs, page) : ""}
-        ${renderLinkDirectory(section.cards, page, pageMap)}
-        ${section.cards?.length ? renderTaskLinks(section.actions, section.actionsLabel) : ""}
-        ${section.contactEmail ? `<p><a class="text-link" href="mailto:${escapeHtml(section.contactEmail)}">${escapeHtml(section.contactEmail)}</a></p>` : ""}
-      </section>
-    `)
-    .join("");
+function sectionId(section,index) {
+  return section.id || "topic-" + (index + 1);
 }
 
-function renderHeroActions(page) {
-  if (!page.heroActions?.length) return "";
-  if (page.slug === "") {
-    return `<nav class="task-links" aria-label="Project calculators">${page.heroActions.filter(action => ["epoxy-flooring-cost-calculator", "river-table-epoxy-calculator", "epoxy-coverage-calculator"].includes(action.slug)).map((action) => `<a href="${hrefFor(action.slug)}">${escapeHtml(action.label || action.title)}</a>`).join("")}</nav>`;
-  }
-  return `
-    <div class="hero-actions">
-      ${page.heroActions.map((action) => `
-        <a class="hero-action" href="${hrefFor(action.slug)}">
-          <span class="hero-action__icon">${action.icon || ""}</span>
-          <span class="hero-action__text">${escapeHtml(action.label)}</span>
-          <span class="hero-action__arrow" aria-hidden="true">→</span>
-        </a>
-      `).join("")}
-    </div>
-  `;
+function renderContents(page) {
+  if (page.slug === "guides" || page.canonicalKey === "guides" || !page.sections?.length || page.sections.length < 4) return "";
+  const label = {"pt-BR":"Nesta página", es:"En esta página", fr:"Sur cette page", de:"Auf dieser Seite", it:"In questa pagina"}[page.locale];
+  return `<details class="contents">
+    <summary>${escapeHtml(uiText(page,"contents",label || "On this page"))}</summary>
+    <nav>${page.sections.map((section,i)=>`<a href="#${escapeHtml(sectionId(section,i))}">${escapeHtml(section.title)}</a>`).join("")}
+    ${page.faq?.length ? '<a href="#questions">FAQ</a>' : ""}</nav>
+  </details>`;
 }
 
 function renderHero(page) {
@@ -935,8 +982,9 @@ function renderHero(page) {
       <div class="hero__copy">
         <h1>${escapeHtml(page.h1)}</h1>
         <p class="hero__intro">${escapeHtml(page.intro || page.description)}</p>
-        ${renderHeroActions(page)}
+        ${renderContents(page)}
       </div>
+      ${pageArt(page)}
     </section>
   `;
 }
@@ -952,20 +1000,55 @@ const NEXT_STEPS_BY_TYPE = {
 ["coaster", "dice", "sphere", "cylinder", "cube"].forEach((type) => { NEXT_STEPS_BY_TYPE[type] = NEXT_STEPS_BY_TYPE.mold; });
 
 function defaultNextSteps(page) {
-  if ((page.locale || "en") === "en" && NEXT_STEPS_BY_TYPE[page.calculatorType]) {
+  const locale = page.locale || "en";
+  if (locale === "en" && NEXT_STEPS_BY_TYPE[page.calculatorType]) {
     return NEXT_STEPS_BY_TYPE[page.calculatorType].filter((link) => link.slug !== page.slug);
   }
   return [
-    { label: uiText(page, "compareResinTypes", "Compare Resin Types"), slug: "deep-pour-vs-table-top-epoxy" },
-    { label: uiText(page, "seeMethodology", "See Methodology"), slug: "methodology" }
+    { label: uiText(page, "compareResinTypes", "Compare Resin Types"), slug: getLocalizedSlug("deep-pour-vs-table-top-epoxy", locale) },
+    { label: uiText(page, "seeMethodology", "See Methodology"), slug: getLocalizedSlug("methodology", locale) }
   ];
 }
 
 // 结果清单：原来的统计卡片和对比卡片合成一张紧凑的标签/数值表，顺序按下单时最常看的排
 function resultRows(page) {
   const t = (key) => plannerText(page.locale, key);
-  if (page.compactEstimate) return [["Raw volume", "data-stat-raw"]];
-  if (page.calculatorType === "mix-ratio") return [["Total mixed batch", "data-stat-raw"]];
+  if (page.calculatorType==="local-price") {
+    const w=priceText(page.locale);
+    return [[w.amount,"data-stat-raw"],[w.materials,"data-stat-cost"],[w.perMaterial,"data-compare-standard"],
+      [w.work,"data-stat-split"],[w.preparation,"data-stat-layers"],[w.bidRate,"data-compare-conservative"],[w.gap,"data-compare-product"]];
+  }
+  if (page.calculatorType==="local-floor") {
+    const w=floorText(page.locale);
+    return [[w.area,"data-stat-raw"],[w.materials,"data-stat-cost"],[w.work,"data-stat-split"],[w.preparation,"data-stat-layers"],[w.perArea,"data-compare-standard"]];
+  }
+  if (page.calculatorType === "pricing") return [
+    [t("directCost"),"data-stat-raw"],[t("laborCost"),"data-stat-split"],[t("sellingFees"),"data-stat-cost"],
+    [t("profit"),"data-stat-layers"],[t("perPiece"),"data-compare-standard"],[t("marginPct"),"data-compare-product"]
+  ];
+  if (page.calculatorType === "flake" && page.locale && page.locale!=="en") return [
+    ["kg · "+t("directArea"),"data-stat-raw"],["kg (min – max)","data-stat-split"],[toolText(page.locale,"Box or bag size (lb)"),"data-stat-layers"],[t("totalCost"),"data-stat-cost"]
+  ];
+  if (page.compactEstimate) return [[uiText(page, "rawVolume", "Raw volume"), "data-stat-raw"]];
+  if (page.calculatorType === "mix-ratio") return [[uiText(page, "totalMixedBatch", "Total mixed batch"), "data-stat-raw"]];
+  if (page.calculatorType === "film-thickness") {
+    return [
+      [page.statLabels?.raw || uiText(page, "totalDryBuild", "Total dry build"), "data-stat-raw"],
+      [uiText(page, "dryFilmPerCoat", "Dry film per coat"), "data-compare-conservative"],
+      [page.statLabels?.layers || uiText(page, "wetFilmPerCoat", "Wet film per coat"), "data-stat-layers"],
+      [page.statLabels?.split || uiText(page, "coverageAtWetFilm", "Coverage at this wet film"), "data-stat-split"],
+      [page.statLabels?.cost || uiText(page, "materialForFloor", "Material for the floor"), "data-stat-cost"],
+      [uiText(page, "wetFilmFor10Mils", "Wet film for 10 dry mils"), "data-compare-product"]
+    ];
+  }
+  if (page.calculatorType === "converter") {
+    return [
+      [page.statLabels?.raw || uiText(page, "sourceValue", "Source value"), "data-stat-raw"],
+      [page.statLabels?.split || uiText(page, "equivalentVolume", "Equivalent volume"), "data-stat-split"],
+      [page.statLabels?.layers || uiText(page, "useCase", "Use case"), "data-stat-layers"],
+      [uiText(page, "nextStepEyebrow", "Next step"), "data-compare-product"]
+    ];
+  }
   const rows = [
     [page.statLabels?.raw || uiText(page, "rawVolume", "Raw volume"), "data-stat-raw"],
     [uiText(page, "conservative", "Conservative"), "data-compare-conservative"],
@@ -995,71 +1078,42 @@ function renderCalculationTable(table, id, dataAttr) {
       </table>
     </div>
     <p class="table-note" data-calculation-note></p>
-    ${dataAttr === "data-kit-table" ? '<p class="table-note"><a data-kit-source hidden>Manufacturer kit sizes</a></p>' : ""}
+    ${dataAttr === "data-kit-table" ? `<p class="table-note"><a data-kit-source hidden>${escapeHtml(table.source)}</a></p>` : ""}
   </div>`;
 }
 
 function renderCalculator(page) {
   const formMarkup = configuredForm(page);
   const t = (key) => plannerText(page.locale, key);
-  const resultLabel = page.resultEyebrow || uiText(page, "resultEyebrow", "Recommended order");
-  const stickyLabel = uiText(page, "currentRecommendation", "Current recommendation");
-  const detailTable = page.calculationTable;
+  const labelKey = {pricing:"revenue",cost:"totalCost","area-cost":"areaCost","mix-ratio":"ratio"}[page.calculatorType];
+  const resultLabel = labelKey ? plannerText(page.locale,labelKey) : page.resultEyebrow || uiText(page, "resultEyebrow", "Recommended order");
+  const stickyLabel = labelKey ? resultLabel : uiText(page, "currentRecommendation", page.resultEyebrow || "Current recommendation");
+  const tLabel = key => toolText(page.locale, key);
+  const detail = {
+    river: ["Lift and batch estimate","Lift","Thickness","Cavity volume","Mixing batches"],
+    "deep-pour": ["Lift and batch estimate","Lift","Thickness","Cavity volume","Mixing batches"],
+    countertop: ["Total coated area","Plan","Area"],
+    "totalboat-kits": ["Plan","Plan","Kits to buy","Total mixed yield","Spare after allowance","Price"]
+  }[page.calculatorType];
+  const detailTable = page.calculationTable || (detail && {title:tLabel(detail[0]), headers:detail.slice(1).map(tLabel)});
   const pouring = page.calculatorType === "river" || page.calculatorType === "deep-pour";
   return `
-    <section class="section">
+    <section class="section workspace">
       <div class="calculator-shell">
         <div class="calculator-panel" id="calculator">
           <div class="section-heading section-heading--compact">
             <h2>${escapeHtml(uiText(page, "calculatorHeading", "Enter your measurements"))}</h2>
           </div>
-          ${renderTaskLinks(page.taskLinks)}
+          ${page.calculatorType === "floor-budget" ? "" : renderTaskLinks(page.taskLinks)}
           <details class="input-explanation"><summary>${escapeHtml(t("defaultNotice"))}</summary><p class="example-input-note">${escapeHtml(t("examples"))}</p></details>
           <form class="calculator-root" data-calculator-type="${escapeHtml(page.calculatorType)}" data-locale="${escapeHtml(page.locale || "en")}" data-number-locale="${escapeHtml(page.numberLocale || "en-US")}" data-currency="${escapeHtml(page.currency || "USD")}" data-price-unit="${escapeHtml(page.priceUnit || "gallon")}" novalidate>
+            ${["floor-budget","river","countertop","floor-cost"].includes(page.calculatorType) ? `<div class="sample-actions"><a href="?${new URLSearchParams({ example: ({"floor-budget":"garage-basement",river:"segmented",countertop:"kitchen","floor-cost":"garage"})[page.calculatorType] })}#calculator">${escapeHtml(uiText(page, "reloadExample", "Reload worked example"))}</a></div>` : ""}
             ${formMarkup}
             <p class="field-note">${escapeHtml(page.note || uiText(page, "fieldNote", "Results update as you type. Use the breakdown to compare raw math, planning buffers, and the order-ready recommendation."))}</p>
             <p class="form-error" role="alert" aria-live="polite" data-form-error></p>
           </form>
           <noscript><p class="form-error">${escapeHtml(t("noScript"))}</p></noscript>
-          <div class="scroll-to-result">
-            <a href="#result-panel">${escapeHtml(uiText(page, "viewDetails", "View result"))}</a>
-          </div>
-        </div>
-        <div class="result-panel" id="result-panel" data-result-panel>
-          <div class="result-panel__hero" aria-live="polite" aria-atomic="true">
-            <p class="eyebrow" data-primary-label="${escapeHtml(resultLabel)}">${escapeHtml(resultLabel)}</p>
-            <div class="result-big" data-result-primary>--</div>
-            <p class="result-caption" data-result-secondary>${escapeHtml(uiText(page, "resultFallback", "Start with the inputs to generate an order-ready estimate."))}</p>
-          </div>
-          <dl class="result-list" aria-label="${escapeHtml(page.compareLabel || uiText(page, "compareEyebrow", "Compare Scenarios"))}">
-            ${resultRows(page).map(([label, attr]) => `<div class="result-row"><dt>${escapeHtml(label)}</dt><dd ${attr}>--</dd></div>`).join("")}
-          </dl>
-          ${page.compactEstimate ? '<a class="button button--ghost" id="next-step" data-full-volume-link href="/epoxy-calculator/#calculator">Continue with this estimate</a>' : ""}
-        </div>
-        ${page.compactEstimate ? "" : `<div class="result-why">
-          <div class="section-heading section-heading--compact">
-            <p class="eyebrow">${escapeHtml(uiText(page, "whyChangedEyebrow", "Why This Estimate Changed"))}</p>
-            <h3>${escapeHtml(uiText(page, "whyChangedHeading", "What moved the number"))}</h3>
-          </div>
-          <ul class="stack-list" data-breakdown-list>
-            <li>${escapeHtml(uiText(page, "breakdownFallback", "Enter the form values to see raw volume, buffer, and recommendation."))}</li>
-          </ul>
-        </div>`}
-      </div>
-      ${detailTable ? renderCalculationTable(detailTable, "calculation-table-title", "data-calculation-table") : ""}
-      ${pouring ? `${renderCalculationTable({ title: "Whole-kit purchase options", headers: ["Mixed yield per kit", "Kits to buy", "Total mixed yield", "Spare after allowance"] }, "kit-table-title", "data-kit-table")}
-      <button class="button button--ghost pour-plan-download" type="button" data-download-pour-plan hidden>Download plan (CSV)</button>` : ""}
-      ${page.compactEstimate ? "" : `<div class="buy-box" id="next-step">
-        <div class="section-heading section-heading--compact">
-          <p class="eyebrow">${escapeHtml(uiText(page, "nextStepEyebrow", "Next Step"))}</p>
-          <h3 data-product-heading>${escapeHtml(uiText(page, "nextStepHeading", "Match the result to the right resin class"))}</h3>
-        </div>
-        <p data-product-copy>${escapeHtml(uiText(page, "nextStepCopy", "Use the estimate to narrow the resin class first. Then confirm product limits, cure behavior, and measurement assumptions before you make a buying decision."))}</p>
-        <div class="button-row">
-          ${(page.nextStepLinks || defaultNextSteps(page)).map((link, index) => `<a class="button${index ? " button--ghost" : ""}" href="${hrefFor(link.slug)}"${link.carryArea ? ' data-carry-floor-area' : ''}>${escapeHtml(link.label)}</a>`).join("")}
-        </div>
-      </div>
-      <div class="sticky-summary" data-sticky-summary>
+          ${page.compactEstimate ? "" : `<div class="sticky-summary" data-sticky-summary>
         <div>
           <p class="sticky-summary__label" data-primary-label="${escapeHtml(stickyLabel)}">${escapeHtml(stickyLabel)}</p>
           <strong data-sticky-primary>--</strong>
@@ -1067,38 +1121,96 @@ function renderCalculator(page) {
         <p class="sticky-summary__cost" data-sticky-cost><span class="sticky-summary__cost-label">${escapeHtml(uiText(page, "estimatedCost", "Est. cost"))}</span><strong data-sticky-cost-value></strong></p>
         <a class="button button--small" href="#result-panel">${escapeHtml(uiText(page, "viewDetails", "View details"))}</a>
       </div>`}
+        </div>
+        <div class="result-panel" id="result-panel" data-result-panel>
+          <div class="result-panel__hero" aria-live="polite" aria-atomic="true">
+            <p class="eyebrow" data-primary-label="${escapeHtml(resultLabel)}">${escapeHtml(resultLabel)}</p>
+            <div class="result-big" data-result-primary>--</div>
+            <p class="result-caption" data-result-secondary>${escapeHtml(uiText(page, "resultFallback", "Start with the inputs to generate an order-ready estimate."))}</p>
+            <div data-drawing hidden></div>
+            <a class="plan-link" href="#material-plan" hidden data-compare-link></a>
+            ${page.calculatorType==="floor-cost"?'<div class="sheet-links" hidden><button type="button" data-open-sheet="materials">Shopping list</button><button type="button" data-open-sheet="bids">Compare bids</button></div>':""}
+          </div>
+          <dl class="result-list" aria-label="${escapeHtml(page.compareLabel || uiText(page, "compareEyebrow", "Compare Scenarios"))}">
+            ${resultRows(page).map(([label, attr]) => `<div class="result-row"><dt>${escapeHtml(label)}</dt><dd ${attr}>--</dd></div>`).join("")}
+          </dl>
+          ${["floor-budget","mix-ratio","coating","local-floor","local-price"].includes(page.calculatorType) ? `<div class="scope" hidden data-scope><h3></h3><p></p><div class="sample-actions"></div><button type="button" class="button button--ghost" data-scope-export>${page.calculatorType==="local-price" ? priceText(page.locale).download : page.calculatorType==="local-floor" ? floorText(page.locale).download : page.calculatorType==="coating" ? stockText(page.locale).download : toolText(page.locale,"Export")} CSV ↓</button></div>` : ""}
+          ${page.compactEstimate ? `<a class="button button--ghost" id="next-step" data-full-volume-link href="${hrefFor(getLocalizedSlug("epoxy-calculator", page.locale || "en"))}#calculator">${escapeHtml(uiText(page, "continueEstimate", "Continue with this estimate"))}</a>` : ""}
+        </div>
+        ${page.compactEstimate ? "" : `<div class="result-why">
+          <div class="section-heading section-heading--compact">
+            <p class="eyebrow">${escapeHtml(uiText(page, "whyChangedEyebrow", "Calculation"))}</p>
+            <h3>${escapeHtml(uiText(page, "whyChangedHeading", "How it adds up"))}</h3>
+          </div>
+          <ul class="stack-list" data-breakdown-list>
+            <li>${escapeHtml(uiText(page, "breakdownFallback", "Enter the form values to see raw volume, buffer, and recommendation."))}</li>
+          </ul>
+        </div>`}
+      </div>
+      <div id="material-plan" data-material-plan hidden></div>
+      ${detailTable ? renderCalculationTable(detailTable, "calculation-table-title", "data-calculation-table") : ""}
+      ${pouring ? `${renderCalculationTable({ source: uiText(page, "brandDataLink", "Manufacturer kit sizes"), title: uiText(page, "wholeKitOptions", "Whole-kit purchase options"), headers: [uiText(page, "kitHeaderYield", "Mixed yield per kit"), uiText(page, "kitHeaderCount", "Kits to buy"), uiText(page, "kitHeaderTotal", "Total mixed yield"), uiText(page, "kitHeaderSpare", "Spare after allowance")] }, "kit-table-title", "data-kit-table")}
+      <button class="button button--ghost pour-plan-download" type="button" data-download-pour-plan hidden>${escapeHtml(uiText(page, "downloadPlanCsv", "Download plan (CSV)"))}</button>` : ""}
+      ${page.compactEstimate ? "" : `<div class="buy-box" id="next-step">
+        <div class="buy-box__copy">
+          <div class="section-heading section-heading--compact">
+            <p class="eyebrow">${escapeHtml(uiText(page, "nextStepEyebrow", "Next Step"))}</p>
+            <h3 data-product-heading>${escapeHtml(uiText(page, "nextStepHeading", "Match the result to the right resin class"))}</h3>
+          </div>
+          <p data-product-copy>${escapeHtml(uiText(page, "nextStepCopy", "Use the estimate to narrow the resin class first. Then confirm product limits, cure behavior, and measurement assumptions before you make a buying decision."))}</p>
+        </div>
+        <div class="button-row">
+          ${(page.nextStepLinks || defaultNextSteps(page)).map((link, index) => `<a class="button${index ? " button--ghost" : ""}" href="${hrefFor(link.slug)}"${link.carryArea ? ' data-carry-floor-area' : ''}>${escapeHtml(link.label)}</a>`).join("")}
+        </div>
+      </div>`}
     </section>
   `;
 }
 
-function renderInfoSections(page, pageMap) {
-  return page.sections.map((section) => `
-    <section class="section"${section.id ? ` id="${escapeHtml(section.id)}"` : ""}>
+function renderChapters(page) {
+  const chapters = (page.sections || []).map((section,index) => {
+    const wide = section.table?.headers.length >= 5;
+    const body = section.body ? `<p class="lead">${richText(section.body)}</p>` : "";
+    return `<section class="section chapter${wide ? " chapter--wide" : ""}" id="${escapeHtml(sectionId(section,index))}">
       <div class="section-heading">
         <h2>${escapeHtml(section.title)}</h2>
+        ${!wide && section.table ? body : ""}
       </div>
-      ${section.body ? `<p class="lead">${richText(section.body)}</p>` : ""}
-      ${section.cards?.length ? "" : renderTaskLinks(section.actions)}
-      ${section.points ? `
-        <ul class="bullet-list">
-          ${section.points.map((point) => `<li>${richText(point)}</li>`).join("")}
-        </ul>
-      ` : ""}
-      ${renderTable(section.table)}
-      ${renderSourceLinks(section.links)}
-      ${renderLinkDirectory(section.cards, page, pageMap)}
-      ${section.cards?.length ? renderTaskLinks(section.actions, section.actionsLabel) : ""}
-      ${section.faqs ? renderFaqs(section.faqs, page) : ""}
-      ${section.contactEmail ? `<p><a class="text-link" href="mailto:${escapeHtml(section.contactEmail)}">${escapeHtml(section.contactEmail)}</a></p>` : ""}
-    </section>
-  `).join("");
+      <div class="chapter-body">
+        ${!wide && section.table ? "" : body}
+        ${section.cards?.length ? "" : renderTaskLinks(section.actions)}
+        ${section.points?.length ? `<ul class="bullet-list">${section.points.map(point=>`<li>${richText(point)}</li>`).join("")}</ul>` : ""}
+        ${renderTable(section.table)}
+        ${renderSourceLinks(section.links)}
+        ${renderLinkDirectory(section.cards)}
+        ${section.cards?.length ? renderTaskLinks(section.actions, section.actionsLabel) : ""}
+        ${section.faqs ? renderFaqs(section.faqs, page) : ""}
+        ${section.contactEmail ? `<p><a class="text-link" href="mailto:${escapeHtml(section.contactEmail)}">${escapeHtml(section.contactEmail)}</a></p>` : ""}
+      </div>
+    </section>`;
+  });
+  if (page.embeddedCalculator?.calculatorType === "mix-ratio") {
+    const charts = chapters.splice(0,2);
+    return `<div class="paired-charts">${charts.join("")}</div>` + chapters.join("");
+  }
+  return chapters.join("");
+}
+
+function renderAdvice(page) {
+  const blocks = [
+    renderBullets(uiText(page,"whyTitle","What this calculator covers"),page.bullets),
+    renderBullets(uiText(page,"howToTitle","How to measure"),page.howTo),
+    renderBullets(uiText(page,"mistakesTitle","Common mistakes"),page.mistakes),
+    renderBullets(uiText(page,"checklistTitle","Before you buy"),page.checklist)
+  ].filter(Boolean);
+  return blocks.length ? `<div class="section advice">${blocks.join("")}</div>` : "";
 }
 
 // 引用的外部来源：标题链接到原文，后面跟更新日期等说明
 function renderSourceLinks(links) {
   if (!links?.length) return "";
   return `
-    <ul class="bullet-list">
+    <ul class="bullet-list source-list">
       ${links.map((link) => `<li><a class="text-link" href="${escapeHtml(link.url)}" target="_blank" rel="noopener">${escapeHtml(link.label)}</a>${link.note ? ` (${escapeHtml(link.note)})` : ""}</li>`).join("")}
     </ul>
   `;
@@ -1130,17 +1242,19 @@ function jsonLd(page, { site, urlForPath }) {
     }
   });
 
-  graph.push({
+  const homeUrl = urlForPath(page.localeRootSlug || "");
+  const guidesUrl = urlForPath(getLocalizedSlug("guides", page.locale || "en"));
+  if (homeUrl !== currentUrl) graph.push({
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: site.origin + "/" },
+      { "@type": "ListItem", position: 1, name: uiText(page, "home", "Home"), item: homeUrl },
       ...(page.pageType === "guide"
         ? [
-            { "@type": "ListItem", position: 2, name: categoryLabel(page), item: site.origin + "/guides/" },
+            { "@type": "ListItem", position: 2, name: categoryLabel(page), item: guidesUrl },
             { "@type": "ListItem", position: 3, name: page.h1, item: currentUrl }
           ]
-        : [{ "@type": "ListItem", position: 2, name: page.slug === "guides" ? page.h1 : categoryLabel(page), item: currentUrl }])
+        : [{ "@type": "ListItem", position: 2, name: page.h1, item: currentUrl }])
     ]
   });
 
@@ -1190,7 +1304,7 @@ function jsonLd(page, { site, urlForPath }) {
     });
   }
 
-  return graph.map((item) => `<script type="application/ld+json">${JSON.stringify(item)}</script>`).join("\n");
+  return graph.map((item) => `<script type="application/ld+json">${JSON.stringify(item).replaceAll("<", "\\u003c")}</script>`).join("\n");
 }
 
 // 可嵌入版计算器：给其他网站用 iframe 引用，iframe 外附一行品牌链接
@@ -1215,11 +1329,8 @@ function renderEmbedPromo(page, site) {
   const embed = EMBEDS.find((item) => item.pageSlug === page.slug);
   if (!embed || (page.locale && page.locale !== "en")) return "";
   return `
-    <section class="section embed-promo" id="embed">
-      <div class="section-heading">
-        <p class="eyebrow">Free Widget</p>
-        <h2>Add this calculator to your website</h2>
-      </div>
+    <details class="section embed-promo" id="embed">
+      <summary>Add this calculator to your website</summary>
       <p>Contractors, flooring blogs, and home improvement sites can embed this cost calculator for free. Paste the code into any page that accepts HTML. It updates automatically when we revise the price ranges, and it carries no ads.</p>
       <label class="field embed-promo__code">
         <span>Embed code</span>
@@ -1229,7 +1340,7 @@ function renderEmbedPromo(page, site) {
         <button class="button" type="button" data-copy-embed>Copy embed code</button>
         <a class="button button--ghost" href="/${embed.slug}/" target="_blank" rel="noopener">Preview the widget</a>
       </div>
-    </section>
+    </details>
   `;
 }
 
@@ -1310,73 +1421,31 @@ export function renderEmbedPage(embed, context) {
 function renderPageBody(page, context) {
   const { pageMap, site } = context;
 
-  if (page.pageType === "calculator") {
-    return [
-      renderHero(page),
-      renderCalculator(page),
-      renderVisual(page.visual),
-      renderMeasurement(page),
-      renderAnswerBlock(page),
-      page.sections ? renderInfoSections(page, pageMap) : "",
-      renderBullets(uiText(page, "whyTitle", "What this calculator covers"), page.bullets),
-      renderBullets(uiText(page, "howToTitle", "How to measure or set the inputs"), page.howTo),
-      renderBullets(uiText(page, "mistakesTitle", "Common mistakes that cost money"), page.mistakes),
-      renderBullets(uiText(page, "checklistTitle", "Project checklist before you buy"), page.checklist),
-      renderFaqs(page.faq, page),
-      renderEmbedPromo(page, site),
-      renderRelated(page, pageMap)
-    ].join("");
+  if ((page.slug === "" || page.isLocaleHome) && page.quickCalculator) {
+    const directories = (page.sections || []).filter(section =>
+      ["Choose your project", "Calculators for molds and small pieces"].includes(section.title));
+    const chooser = directories.map(section => `<details class="project-help">
+      <summary>${escapeHtml(section.title)}</summary>
+      <p>${richText(section.body)}</p>
+      ${renderLinkDirectory(section.cards)}
+    </details>`).join("");
+    const languages = [...pageMap.values()].filter(p => p.locale && p.locale !== "en" && p.locale !== (page.locale || "en") && (p.canonicalKey === "epoxy-coverage-calculator" || (!p.canonicalKey && p.calculatorType === "coating")));
+    return instantHome(page, escapeHtml, chooser, languages) + renderCheck(page.slug, page);
   }
 
-  if (page.pageType === "guide") {
-    return `
-      ${renderHero(page)}
-      ${page.embeddedCalculator ? renderCalculator({ ...page, ...page.embeddedCalculator }) : ""}
-      ${renderVisual(page.visual)}
-      ${renderMeasurement(page)}
-      <section class="section answer-section">
-        <div class="answer-grid">
-          <article class="answer-card answer-card--lead">
-            <p class="eyebrow">${escapeHtml(uiText(page, "directAnswerEyebrow", "Direct Answer"))}</p>
-            <h2>${escapeHtml(uiText(page, "directAnswerHeading", "The short answer"))}</h2>
-            <p class="lead">${richText(page.answer)}</p>
-          </article>
-          <article class="answer-card">
-            <p class="eyebrow">${escapeHtml(uiText(page, "takeaways", "Takeaways"))}</p>
-            <ul class="bullet-list">
-              ${(page.takeaways || []).map((item) => `<li>${richText(item)}</li>`).join("")}
-            </ul>
-          </article>
-        </div>
-      </section>
-      ${renderGuideSections(page.sections, page, pageMap)}
-      ${renderFaqs(page.faq, page)}
-      ${renderRelated(page, pageMap)}
-    `;
-  }
-
-  return `
-    ${renderHero(page)}
-    ${page.quickCalculator ? renderCalculator({ ...page, ...page.quickCalculator }) : ""}
-    ${renderVisual(page.visual)}
-    ${renderInfoSections(page, pageMap)}
-    ${renderRelated(page, pageMap)}
-  `;
-}
-
-function renderNavItem(item) {
-  if (item.children?.length) {
-    return `
-      <details class="nav-more">
-        <summary>${escapeHtml(item.label)}</summary>
-        <div class="nav-more__menu" role="list">
-          ${item.children.map((child) => `<a href="${hrefFor(child.slug)}" role="listitem">${escapeHtml(child.label)}</a>`).join("")}
-        </div>
-      </details>
-    `;
-  }
-
-  return `<a href="${hrefFor(item.slug)}">${escapeHtml(item.label)}</a>`;
+  if (page.slug === "guides" || page.canonicalKey === "guides") return renderHero(page) + renderLibrary(page,escapeHtml);
+  const calculator = page.pageType === "calculator" ? page : page.embeddedCalculator || page.quickCalculator;
+  return [
+    renderHero(page),
+    calculator ? renderCalculator({ ...page, ...calculator }) : "",
+    renderCheck(page.slug, page),
+    page.pageType !== "info" ? renderReference(page,page.pageType === "guide") : renderVisual(page.visual),
+    renderChapters(page),
+    page.pageType === "calculator" ? renderAdvice(page) : "",
+    renderFaqs(page.faq,page),
+    renderEmbedPromo(page,site),
+    renderRelated(page,pageMap)
+  ].join("");
 }
 
 function renderSiteSearch(page, searchIndexUrl) {
@@ -1403,19 +1472,18 @@ function renderSiteSearch(page, searchIndexUrl) {
   `;
 }
 
-function renderHeader(site, page = {}, searchIndexUrl) {
-  const navItems = page.nav || site.nav;
+function renderHeader(site, page = {}, searchIndexUrl, publishedSlugs = null) {
   return `
     <header class="site-header">
       <div class="site-header__inner">
         <a class="brand" href="${hrefFor(page.localeRootSlug || "")}">
-          <span class="brand__mark"><svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true"><defs><linearGradient id="bm" x1="0" y1="0" x2=".5" y2="1"><stop offset="0%" stop-color="#2d6e8a"/><stop offset="100%" stop-color="#1a3d4d"/></linearGradient></defs><polygon points="32,2 58,17 58,47 32,62 6,47 6,17" fill="url(#bm)"/><path d="M32,16 Q41,30 41,38 A9,9 0 1,1 23,38 Q23,30 32,16Z" fill="rgba(255,255,255,.92)"/></svg></span>
+          <span class="brand__mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 32" aria-hidden="true"><path fill="currentColor" d="M0 15 13 2h29L29 15zM0 30l13-13h29L29 30z"/></svg></span>
           <span class="brand__copy">
             <strong>${escapeHtml(site.shortName)}</strong>
-            <small>${escapeHtml(page.brandTagline || "Precision resin planning")}</small>
+            <small>${escapeHtml(page.brandTagline || LOCALE_META[page.locale]?.brandTagline || "Precision resin planning")}</small>
           </span>
         </a>
-        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation menu" data-nav-toggle>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="${escapeHtml(uiText(page, "menu", "Menu"))}" data-nav-toggle>
           <span class="nav-toggle__icon">
             <span></span>
             <span></span>
@@ -1423,9 +1491,7 @@ function renderHeader(site, page = {}, searchIndexUrl) {
           </span>
           <span class="nav-toggle__text">${escapeHtml(uiText(page, "menu", "Menu"))}</span>
         </button>
-        <nav class="site-nav" id="site-nav" data-nav>
-          ${navItems.map((item) => renderNavItem(item)).join("")}
-        </nav>
+        ${renderNavigation(page, escapeHtml, publishedSlugs)}
         ${renderSiteSearch(page, searchIndexUrl)}
         ${renderLanguageSwitcher(site, page)}
       </div>
@@ -1445,6 +1511,7 @@ const languageSwitchLabels = {
 function languageTargetSlug(page, item) {
   if (item.hreflang === (page.locale || "en")) return page.slug || item.slug;
   if (page.alternates?.[item.hreflang]) return page.alternates[item.hreflang];
+  if ((page.canonicalKey ?? page.slug) === "faq") return getLocalizedSlug("faq", item.hreflang);
   return item.slug;
 }
 
@@ -1465,11 +1532,11 @@ function renderLanguageSwitcher(site, page = {}) {
   const currentLocale = page.locale || "en";
   const label = uiText(page, "languages", languageSwitchLabels[currentLocale] || "Languages");
   const currentItem = currentLanguageItem(site, page);
+  const [language, region] = currentItem.shortLabel.split("-");
   return `
     <details class="language-switcher">
       <summary aria-label="${escapeHtml(`${label}: ${currentItem.label}`)}">
-        <span class="language-switcher__globe" aria-hidden="true">🌐</span>
-        <span class="language-switcher__code">${escapeHtml(currentItem.shortLabel)}</span>
+        <span class="language-switcher__code">${escapeHtml(language)}${region ? `<span class="language-switcher__region">-${escapeHtml(region)}</span>` : ""}</span>
       </summary>
       <div class="language-menu" role="list">
         ${items.map((item) => `
@@ -1482,17 +1549,27 @@ function renderLanguageSwitcher(site, page = {}) {
   `;
 }
 
-function renderFooter(site, page = {}) {
-  const footerItems = page.footerNav || site.footerNav;
+function renderFooter(site, page = {}, publishedSlugs = null) {
+  const locale = page.locale || "en";
+  const footerItems = page.footerNav || site.footerNav.map((item) => {
+    if (locale === "en") return item;
+    const resolved = resolveLocaleTarget(item.slug, locale, publishedSlugs);
+    const localLabel = getUiLocale(locale).footerLabels?.[item.slug] || item.label;
+    return { slug: resolved.slug, label: resolved.isLocal ? localLabel : `${localLabel} (EN)` };
+  });
+  const privacyTarget = resolveLocaleTarget("privacy", locale, publishedSlugs);
+  const termsTarget = resolveLocaleTarget("terms", locale, publishedSlugs);
+  const privacyLabel = privacyTarget.isLocal && locale !== "en" ? getUiLocale(locale).privacy : uiText(page, "privacy", "Privacy");
+  const termsLabel = termsTarget.isLocal && locale !== "en" ? getUiLocale(locale).terms : uiText(page, "terms", "Terms");
   return `
     <footer class="site-footer">
       <div class="site-footer__grid">
         <div class="site-footer__top">
           <a class="footer-brand" href="${hrefFor(page.localeRootSlug || "")}">
-            <span class="footer-brand__mark"><svg viewBox="0 0 64 64" width="22" height="22" aria-hidden="true"><defs><linearGradient id="fm" x1="0" y1="0" x2=".5" y2="1"><stop offset="0%" stop-color="#2d6e8a"/><stop offset="100%" stop-color="#1a3d4d"/></linearGradient></defs><polygon points="32,2 58,17 58,47 32,62 6,47 6,17" fill="url(#fm)"/><path d="M32,16 Q41,30 41,38 A9,9 0 1,1 23,38 Q23,30 32,16Z" fill="rgba(255,255,255,.92)"/></svg></span>
+            <span class="footer-brand__mark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 32" aria-hidden="true"><path fill="#1045fa" d="M0 15 13 2h29L29 15zM0 30l13-13h29L29 30z"/></svg></span>
             <span class="footer-brand__copy">
               <strong>${escapeHtml(site.shortName)}</strong>
-              <small>${escapeHtml(page.brandTagline || "Precision resin planning")}</small>
+              <small>${escapeHtml(page.brandTagline || LOCALE_META[locale]?.brandTagline || "Precision resin planning")}</small>
             </span>
           </a>
           <nav class="footer-links">
@@ -1502,8 +1579,8 @@ function renderFooter(site, page = {}) {
         <div class="site-footer__bottom">
           <p class="footer-copy">&copy; ${new Date().getFullYear()} ${escapeHtml(site.name)}. ${escapeHtml(uiText(page, "allRightsReserved", "All rights reserved."))}</p>
           <nav class="footer-legal">
-            <a href="/privacy/">${escapeHtml(uiText(page, "privacy", "Privacy"))}</a>
-            <a href="/terms/">${escapeHtml(uiText(page, "terms", "Terms"))}</a>
+            <a href="${hrefFor(privacyTarget.slug)}">${escapeHtml(privacyLabel)}</a>
+            <a href="${hrefFor(termsTarget.slug)}">${escapeHtml(termsLabel)}</a>
             <button type="button" class="footer-legal__button" data-cookie-open>${escapeHtml(uiText(page, "privacyChoices", "Privacy choices"))}</button>
           </nav>
         </div>
@@ -1512,10 +1589,14 @@ function renderFooter(site, page = {}) {
   `;
 }
 
-function renderPrivacyUi(page = {}) {
+function renderPrivacyUi(page = {}, publishedSlugs = null) {
+  const locale = page.locale || "en";
   const closeLabel = uiText(page, "privacyModalClose", "Close privacy choices");
-  const disclosure = page?.ui?.privacyModalDisclosure
-    ? `<p class="cookie-modal__disclosure">${escapeHtml(page.ui.privacyModalDisclosure)}</p>`
+  const privacyTarget = resolveLocaleTarget("privacy", locale, publishedSlugs);
+  const policyLabel = privacyTarget.isLocal && locale !== "en" ? getUiLocale(locale).privacyModalPolicy : uiText(page, "privacyModalPolicy", "Privacy Policy");
+  const disclosureText = page?.ui?.privacyModalDisclosure || (locale !== "en" ? getUiLocale(locale).privacyModalDisclosure : "");
+  const disclosure = disclosureText
+    ? `<p class="cookie-modal__disclosure">${escapeHtml(disclosureText)} <a href="${hrefFor(getLocalizedSlug("epoxy-calculator", locale))}#privacy-choices">${escapeHtml(getUiLocale(locale).privacyFallback)}</a></p>`
     : `<p class="cookie-modal__disclosure">If site consent controls are unavailable on this page, visit a <a href="/epoxy-calculator/#privacy-choices">calculator page's privacy choices</a>. Availability depends on your region and Google's message. You can also review <a href="https://optout.aboutads.info/" target="_blank" rel="noreferrer">industry advertising opt-outs</a>.</p>`;
   return `
     <div class="cookie-modal" id="privacy-choices" data-cookie-modal hidden>
@@ -1531,8 +1612,8 @@ function renderPrivacyUi(page = {}) {
         <p class="cookie-modal__intro">${escapeHtml(uiText(page, "privacyModalIntro", "Where a Google consent message applies, you can reopen it to review providers and change or withdraw your site advertising choices. Google Ads Settings also lets you manage personalized Google advertising."))}</p>
         <div class="button-row cookie-modal__actions">
           <button class="button" type="button" data-google-privacy hidden>${escapeHtml(uiText(page, "privacyModalChange", "Change site advertising consent"))}</button>
-          <a class="button button--quiet" href="https://www.google.com/settings/ads" target="_blank" rel="noreferrer">${escapeHtml(uiText(page, "privacyModalAdsSettings", "Google Ads Settings"))}</a>
-          <a class="button button--ghost" href="/privacy/">${escapeHtml(uiText(page, "privacyModalPolicy", "Privacy Policy"))}</a>
+          <a class="button button--quiet" href="https://myadcenter.google.com/" target="_blank" rel="noreferrer">${escapeHtml(uiText(page, "privacyModalAdsSettings", "Google Ads Settings"))}</a>
+          <a class="button button--ghost" href="${hrefFor(privacyTarget.slug)}">${escapeHtml(policyLabel)}</a>
         </div>
         ${disclosure}
       </section>
@@ -1541,6 +1622,7 @@ function renderPrivacyUi(page = {}) {
 }
 
 function renderAlternateLinks(page, { urlForPath }) {
+  if (page.indexable === false) return "";
   const alternates = page.alternates || {
     [page.locale || "en"]: page.slug,
     "x-default": page.slug
@@ -1552,12 +1634,18 @@ function renderAlternateLinks(page, { urlForPath }) {
 }
 
 export function renderPage(page, context) {
-  const { site, urlForPath, searchIndexUrl } = context;
+  const { site, urlForPath, searchIndexUrl, pageMap } = context;
+  const publishedSlugs = pageMap ? new Set(pageMap.keys()) : null;
   const canonical = urlForPath(page.slug);
   const pageTitle = `${page.title} | ${site.shortName}`;
   const pageBody = renderPageBody(page, context);
-  const calculatorScript = page.pageType === "calculator" || page.quickCalculator || page.embeddedCalculator ? `<script type="module" src="/assets/calculator.js"></script>` : "";
+  const hasCheck = pageBody.includes('id="project-check"');
+  const calculatorScript = (page.slug === "" || page.isLocaleHome) && page.quickCalculator
+    ? '<script type="module" src="/assets/instant.js"></script>'
+    : page.pageType === "calculator" || page.quickCalculator || page.embeddedCalculator
+      ? '<script type="module" src="/assets/calculator.js"></script>' : "";
   const robots = page.indexable === false ? "noindex, follow" : "index, follow";
+  const methodologyTarget = resolveLocaleTarget("methodology", page.locale || "en", publishedSlugs);
 
   return `<!DOCTYPE html>
 <html lang="${escapeHtml(page.htmlLang || "en")}">
@@ -1586,60 +1674,69 @@ export function renderPage(page, context) {
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/assets/site.css" />
-    ${page.allowAds !== false && (page.pageType !== "info" || page.slug === "") ? '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3562784107542460" crossorigin="anonymous"></script>' : ""}
+    ${page.allowAds !== false && (page.canonicalKey ?? page.slug) !== "epoxy-resin-calculators-by-brand" && (["calculator", "guide"].includes(page.pageType) || page.slug === "" || page.isLocaleHome) ? '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3562784107542460" crossorigin="anonymous"></script>' : ""}
+    ${hasCheck || page.slug==="epoxy-resin-calculators-by-brand" || pageBody.includes('id="label-library"') ? '<link rel="stylesheet" href="/assets/checks.css" />' : ""}
     ${jsonLd(page, context)}
   </head>
   <body data-page-type="${escapeHtml(page.pageType)}" data-page-slug="${escapeHtml(page.slug)}" data-locale="${escapeHtml(page.locale || "en")}" data-has-calculator="${Boolean(page.pageType === "calculator" || page.quickCalculator || page.embeddedCalculator)}">
     <a class="skip-link" href="#main-content">${escapeHtml(plannerText(page.locale, "skip"))}</a>
-    ${renderHeader(site, page, searchIndexUrl)}
+    ${renderHeader(site, page, searchIndexUrl, publishedSlugs)}
     <main class="page-shell page-shell--compact" id="main-content">
       ${pageBody}
-      ${page.reviewedOn ? `<p class="review-note">${escapeHtml(plannerText(page.locale, "updated"))} <time datetime="${escapeHtml(page.reviewedOn)}">${escapeHtml(new Intl.DateTimeFormat(page.numberLocale || "en-US", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${page.reviewedOn}T00:00:00Z`)))}</time> · <a href="/methodology/">${escapeHtml(plannerText(page.locale, "revision"))}</a></p>` : ""}
+      ${page.reviewedOn ? `<p class="review-note">${escapeHtml(plannerText(page.locale, "updated"))} <time datetime="${escapeHtml(page.reviewedOn)}">${escapeHtml(new Intl.DateTimeFormat(page.numberLocale || "en-US", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${page.reviewedOn}T00:00:00Z`)))}</time> · <a href="${hrefFor(methodologyTarget.slug)}">${escapeHtml(plannerText(page.locale, "revision"))}</a></p>` : ""}
     </main>
-    ${renderFooter(site, page)}
-    ${renderPrivacyUi(page)}
+    ${renderFooter(site, page, publishedSlugs)}
+    ${renderPrivacyUi(page, publishedSlugs)}
     <script type="module" src="/assets/site.js"></script>
+    ${page.visual ? '<script type="module" src="/assets/diagram-viewer.js"></script>' : ""}
     ${searchIndexUrl ? '<script type="module" src="/assets/site-search.js"></script>' : ""}
+    ${hasCheck ? '<script type="module" src="/assets/project-check.js"></script>' : ""}
     ${calculatorScript}
   </body>
 </html>`;
 }
 
-export function renderNotFound(site, searchIndexUrl) {
-  const title = `Page Not Found | ${site.shortName}`;
+export function renderNotFound(site, searchIndexUrl, locale = "en", publishedSlugs = null) {
+  const meta = LOCALE_META[locale] || LOCALE_META.en;
+  const ui = getUiLocale(locale);
+  const nf = ui.notFound;
+  const rootSlug = resolveLocaleTarget("", locale, publishedSlugs).slug;
+  const guidesSlug = resolveLocaleTarget("guides", locale, publishedSlugs).slug;
+  const canonicalPath = meta.prefix ? `${meta.prefix}/404.html` : "404.html";
+  const pageStub = { locale, htmlLang: meta.htmlLang, localeRootSlug: rootSlug, brandTagline: meta.brandTagline, ui };
+  const title = `${nf.title} | ${site.shortName}`;
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtml(meta.htmlLang)}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, follow" />
     <title>${escapeHtml(title)}</title>
-    <meta name="description" content="This Epoxy Planner page does not exist. Use the calculators and guides to find the right epoxy estimate." />
-    <link rel="canonical" href="${site.origin}/404.html" />
+    <meta name="description" content="${escapeHtml(nf.description)}" />
+    <link rel="canonical" href="${site.origin}/${canonicalPath}" />
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/assets/site.css" />
   </head>
-  <body data-page-type="error" data-page-slug="404">
-    ${renderHeader(site, {}, searchIndexUrl)}
+  <body data-page-type="error" data-page-slug="404" data-locale="${escapeHtml(locale)}">
+    ${renderHeader(site, pageStub, searchIndexUrl, publishedSlugs)}
     <main class="page-shell">
       <section class="hero">
         <div class="hero__copy">
-          <p class="eyebrow">404</p>
-          <h1>Page Not Found</h1>
-          <p class="hero__intro">The page you requested is not part of the Epoxy Planner calculator and guide library.</p>
-          <div class="hero-actions">
-            <a class="hero-action" href="/"><span class="hero-action__text">Epoxy Calculator</span><span class="hero-action__arrow" aria-hidden="true">→</span></a>
-            <a class="hero-action" href="/epoxy-coverage-calculator/"><span class="hero-action__text">Coverage Calculator</span><span class="hero-action__arrow" aria-hidden="true">→</span></a>
-            <a class="hero-action" href="/epoxy-cost-calculator/"><span class="hero-action__text">Cost Calculator</span><span class="hero-action__arrow" aria-hidden="true">→</span></a>
-          </div>
+          <h1>${escapeHtml(nf.h1)}</h1>
+          <p class="hero__intro">${escapeHtml(nf.intro)} <a href="${hrefFor(guidesSlug)}">${escapeHtml(nf.guidesLinkText)}</a>.</p>
         </div>
+        ${pageArt({ pageType: "info", slug: "404" })}
       </section>
+      <ul class="link-directory">
+        ${nf.links.map((item) => {
+          const target = resolveLocaleTarget(item.key, locale, publishedSlugs).slug;
+          return `<li><a href="${hrefFor(target)}">${escapeHtml(item.title)}<span>${escapeHtml(item.desc)}</span></a></li>`;
+        }).join("\n        ")}
+      </ul>
     </main>
-    ${renderFooter(site)}
+    ${renderFooter(site, pageStub, publishedSlugs)}
+    <script type="module" src="/assets/site.js"></script>
     ${searchIndexUrl ? '<script type="module" src="/assets/site-search.js"></script>' : ""}
   </body>
 </html>`;

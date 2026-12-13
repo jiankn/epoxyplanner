@@ -141,14 +141,27 @@ function initSiteSearch(root) {
   let indexRequest;
   let searchRevision = 0;
 
+  let globalRequest;
+  function globalIndex() {
+    globalRequest ??= fetch(root.dataset.siteSearch)
+      .then(response => response.status === 404 ? fetch("/assets/search-index.json",{cache:"no-cache"}) : response)
+      .then(response => {
+        if (!response.ok) throw new Error("Search index unavailable");
+        return response.json();
+      }).then(createSiteSearch).catch(error => { globalRequest = undefined; throw error; });
+    return globalRequest;
+  }
+
   function loadIndex() {
-    indexRequest ??= fetch(root.dataset.siteSearch)
+    const local = root.dataset.siteSearch.replace("search-index.", `search-index-${locale}.`);
+    indexRequest ??= fetch(local)
       .then((response) => response.status === 404 ? fetch("/assets/search-index.json", { cache: "no-cache" }) : response)
       .then((response) => {
         if (!response.ok) throw new Error("Search index unavailable");
         return response.json();
       })
       .then((entries) => { matcher = createSiteSearch(entries); })
+      .catch(async () => { matcher = await globalIndex(); })
       .catch((error) => {
         indexRequest = undefined;
         throw error;
@@ -206,7 +219,16 @@ function initSiteSearch(root) {
       showMessage("");
     }
 
-    const matches = matcher(query, locale);
+    let matches = matcher(query, locale);
+    if (!matches.length) {
+      try {
+        matches = (await globalIndex())(query,locale);
+      } catch {
+        if (revision === searchRevision) showMessage(copy.error,true);
+        return;
+      }
+      if (revision !== searchRevision) return;
+    }
     if (!matches.length) {
       showMessage(copy.empty);
       return;

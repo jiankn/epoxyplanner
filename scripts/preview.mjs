@@ -2,7 +2,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { redirects, redirectPresets } from "../src/data/site.mjs";
+import { redirects, redirectPresets } from "../src/data/publication.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -17,7 +17,10 @@ const contentTypes = {
   ".json": "application/json; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
+  ".woff2": "font/woff2",
   ".png": "image/png",
+  ".webp": "image/webp",
+  ".mp4": "video/mp4",
   ".svg": "image/svg+xml"
 };
 
@@ -49,11 +52,24 @@ const server = http.createServer((req, res) => {
       res.end();
       return;
     }
-    const filePath = resolved || path.join(distRoot, "404.html");
+    const prefix = url.pathname.match(/^\/(pt-br|es|fr|de|it)(?:\/|$)/i)?.[1].toLowerCase() || "";
+    const filePath = resolved || path.join(distRoot, prefix, "404.html");
     const ext = path.extname(filePath);
     const contentType = contentTypes[ext] || "application/octet-stream";
     const content = fs.readFileSync(filePath);
-    res.writeHead(!resolved || url.pathname === "/404.html" ? 404 : 200, {
+    if (ext === ".mp4" && req.headers.range) {
+      const match = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range);
+      const start = match ? Number(match[1]) : -1;
+      const end = Math.min(content.length-1, Number(match?.[2] || content.length-1));
+      if(start<0 || end<start) {
+        res.writeHead(416, {"Content-Range":"bytes */"+content.length});
+        return res.end();
+      }
+      res.writeHead(206, {"Accept-Ranges":"bytes","Content-Type":"video/mp4",
+        "Content-Range":`bytes ${start}-${end}/${content.length}`,"Content-Length":end-start+1});
+      return res.end(content.subarray(start,end+1));
+    }
+    res.writeHead(!resolved || url.pathname.endsWith("/404.html") ? 404 : 200, {
       "Content-Type": contentType,
       "Referrer-Policy": "strict-origin-when-cross-origin",
       "Content-Security-Policy": "script-src 'self'; object-src 'none'; base-uri 'self'"

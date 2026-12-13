@@ -2,3 +2,10 @@ dist
 .codex
 .preview*.log
 keyword-research/
+
+node_modules/
+test-results/
+playwright-report/
+.env
+.env.*
+!.env.example

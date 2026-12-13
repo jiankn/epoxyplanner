@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { onRequest } from "../functions/_middleware.js";
-import { redirects, redirectPresets } from "../src/data/site.mjs";
+import { redirects, redirectPresets } from "../src/data/publication.mjs";
 
 const request = url => onRequest({ request: new Request(url), next: () => new Response("content", { status: 200 }) });
 

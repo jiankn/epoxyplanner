@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -116,11 +117,15 @@ function buildSearchIndex(pages) {
       description: page.description,
       type: page.category,
       locale: page.locale || "en",
-      keywords: [...new Set([page.title, page.primaryKeyword, ...(page.supportingKeywords || []), ...(aliases[page.slug] || [])].filter(Boolean))]
+      keywords: [...new Set([page.title, page.primaryKeyword, ...(page.supportingKeywords || []), ...(page.searchAliases || []), ...(aliases[page.slug] || [])].filter(Boolean))]
     }));
   const index = JSON.stringify(entries);
   const version = createHash("sha256").update(index).digest("hex").slice(0, 12);
   const file = `assets/search-index.${version}.json`;
+  for (const locale of new Set(entries.map(entry => entry.locale))) {
+    const subset = entries.filter(entry => entry.locale === locale);
+    writeFile(path.join(distRoot, file.replace("search-index.",`search-index-${locale}.`)), JSON.stringify(subset));
+  }
   writeFile(path.join(distRoot, file), index);
   writeFile(path.join(distRoot, "assets", "search-index.json"), index);
   return `/${file}`;
@@ -135,21 +140,33 @@ function buildEmbeds({ site, pages, embeds, renderEmbedPage, assets }) {
 }
 
 function buildAssets() {
-  const files = ["site.css", "site.js", "site-search.js", "calculator.js", "planner-text.js", "floor-cost-rates.js", "totalboat-tabletop-kits.js", "pour-products.js"];
-  const sources = new Map(files.map(file => [file, fs.readFileSync(path.join(projectRoot, "src", "assets", file), "utf8").replace(/\r\n/g, "\n")]));
-  const hash = createHash("sha256").update("epoxy-assets-v1");
-  for (const [file, contents] of sources) hash.update(file).update(contents);
-  const version = hash.digest("hex").slice(0, 12);
-  const assets = new Map(files.map(file => [file, file.replace(/(\.[^.]+)$/, `.${version}$1`)]));
-  for (const [file, source] of sources) {
-    const contents = file.endsWith(".js")
-      ? source.replace(/(from\s+["']\.\/)([^"']+)(["'])/g, (match, prefix, dependency, quote) =>
-          assets.has(dependency) ? `${prefix}${assets.get(dependency)}${quote}` : match)
-      : source;
-    writeFile(path.join(distRoot, "assets", assets.get(file)), contents);
-    // Keep stable URLs available to older cached HTML and external references.
-    writeFile(path.join(distRoot, "assets", file), contents);
+  const files = ["site.css", "site.js", "diagram-viewer.js", "project-check.js", "project-records.js", "check-math.js", "checks.css", "site-search.js", "material-plan.js", "csv.js", "floor-plan.js", "examples.js", "calculator.js", "instant.js", "number-format.js", "tool-text.js", "planner-text.js", "project-math.js", "floor-cost-rates.js", "totalboat-tabletop-kits.js", "pour-products.js"];
+  const lessonsDir = path.join(projectRoot, "src/assets/lessons");
+  for (const file of fs.readdirSync(lessonsDir)) {
+    if (/\.(webp|mp4)$/.test(file)) copyFile(path.join(lessonsDir,file),path.join(distRoot,"assets/lessons",file));
   }
+  const sources = new Map(files.map(file => [file, fs.readFileSync(path.join(projectRoot, "src", "assets", file), "utf8").replace(/\r\n/g, "\n")]));
+  const assets = new Map();
+  const pending = new Set();
+  function emit(file) {
+    if (assets.has(file)) return assets.get(file);
+    if (pending.has(file) || !sources.has(file)) throw new Error(`Invalid asset dependency: ${file}`);
+    pending.add(file);
+    const source = sources.get(file);
+    const contents = file.endsWith(".js")
+      ? source.replace(/(from\s+["']\.\/)([^"']+)(["'])/g, (_, prefix, dependency, quote) =>
+          prefix + emit(dependency) + quote)
+      : source;
+    const version = createHash("sha256").update(contents).digest("hex").slice(0,12);
+    const name = file.replace(/(\.[^.]+)$/, `.${version}$1`);
+    assets.set(file,name);
+    pending.delete(file);
+    writeFile(path.join(distRoot, "assets", name), contents);
+    writeFile(path.join(distRoot, "assets", file), contents);
+    return name;
+  }
+  for (const file of files) emit(file);
+  for (const name of ["inter.woff2", "inter-OFL.txt"]) copyFile(path.join(projectRoot, "src", "assets", name), path.join(distRoot, "assets", name));
   copyFile(path.join(projectRoot, "src", "assets", "favicon.svg"), path.join(distRoot, "assets", "favicon.svg"));
   copyFile(path.join(projectRoot, "src", "assets", "favicon-32.png"), path.join(distRoot, "assets", "favicon-32.png"));
   copyFile(path.join(projectRoot, "src", "assets", "apple-touch-icon.png"), path.join(distRoot, "assets", "apple-touch-icon.png"));
@@ -158,7 +175,7 @@ function buildAssets() {
   const imagesDir = path.join(projectRoot, "src", "assets", "images");
   if (fs.existsSync(imagesDir)) {
     for (const file of fs.readdirSync(imagesDir)) {
-      if (/\.(png|webp|jpg|jpeg|svg)$/i.test(file)) {
+      if (file !== "blue-resin.png" && /\.(png|webp|jpg|jpeg|svg)$/i.test(file)) {
         copyFile(path.join(imagesDir, file), path.join(distRoot, "assets", "images", file));
       }
     }
@@ -169,9 +186,10 @@ function buildAssets() {
 async function main() {
   loadDotEnv(path.join(projectRoot, ".env"));
 
-  const [{ site, pages, redirects, redirectPresets }, { renderPage, renderEmbedPage, EMBEDS: embeds, renderNotFound, renderRobots, renderSitemapIndex, renderSitemapSection }] = await Promise.all([
-    import("../src/data/site.mjs"),
-    import("../src/templates/render.mjs")
+  const [{ site, pages, redirects, redirectPresets }, { renderPage, renderEmbedPage, EMBEDS: embeds, renderNotFound, renderRobots, renderSitemapIndex, renderSitemapSection }, { NON_EN_LOCALES, LOCALE_META }] = await Promise.all([
+    import("../src/data/publication.mjs"),
+    import("../src/templates/render.mjs"),
+    import("../src/data/i18n/routes.mjs")
   ]);
   const { INDEXNOW_KEY } = await import("./indexnow-key.mjs");
 
@@ -183,7 +201,12 @@ async function main() {
   buildPages({ site, pages, renderPage, assets, searchIndexUrl });
   buildEmbeds({ site, pages, embeds, renderEmbedPage, assets });
   buildSitemaps({ site, pages, renderSitemapIndex, renderSitemapSection });
-  writeFile(path.join(distRoot, "404.html"), versionAssetReferences(renderNotFound(site, searchIndexUrl), assets));
+  const publishedSlugs = new Set(pages.map((page) => page.slug));
+  writeFile(path.join(distRoot, "404.html"), versionAssetReferences(renderNotFound(site, searchIndexUrl, "en", publishedSlugs), assets));
+  for (const locale of NON_EN_LOCALES) {
+    const prefix = LOCALE_META[locale].prefix;
+    writeFile(path.join(distRoot, prefix, "404.html"), versionAssetReferences(renderNotFound(site, searchIndexUrl, locale, publishedSlugs), assets));
+  }
   writeFile(path.join(distRoot, "robots.txt"), renderRobots(site));
   writeFile(path.join(distRoot, "ads.txt"), "google.com, pub-3562784107542460, DIRECT, f08c47fec0942fa0\n");
   writeFile(path.join(distRoot, ".nojekyll"), "");
@@ -191,19 +214,29 @@ async function main() {
   writeFile(path.join(distRoot, `${INDEXNOW_KEY}.txt`), INDEXNOW_KEY);
 
   // Path-level fallback for static hosts. Cloudflare host redirects are handled by functions/_middleware.js.
-  const pageRedirects = Object.entries(redirects)
-    .flatMap(([from, to]) => {
-      const query = redirectPresets[from] ? `?${new URLSearchParams(redirectPresets[from])}` : "";
-      return [`/${from}/ /${to}/${query} 301`, `/${from} /${to}/${query} 301`];
-    })
-    .join("\n");
-  const redirectsContent = `http://epoxyplanner.com/* https://epoxyplanner.com/:splat 301
-http://www.epoxyplanner.com/* https://epoxyplanner.com/:splat 301
-https://www.epoxyplanner.com/* https://epoxyplanner.com/:splat 301
-${pageRedirects}
-`;
+  const aliases = Object.entries(redirects).flatMap(([from,to])=>{
+    const query = redirectPresets[from] ? `?${new URLSearchParams(redirectPresets[from])}` : "";
+    return [`/${from}/`, `/${from}`].map(pathname=>[pathname,`/${to}/${query}`]);
+  });
+  const slashless = [...pages,...embeds].filter(p=>p.slug).map(p=>[`/${p.slug}`,`/${p.slug}/`]);
+  const origins = ["http://epoxyplanner.com","http://www.epoxyplanner.com","https://www.epoxyplanner.com"];
+  const canonicalPaths = [...aliases,...slashless];
+  const redirectsContent = [
+    ...origins.flatMap(origin => canonicalPaths.map(([from,to])=>`${origin}${from} ${site.origin}${to} 301`)),
+    ...origins.map(origin=>`${origin}/* ${site.origin}/:splat 301`),
+    ...canonicalPaths.map(([from,to])=>`${from} ${to} 301`)
+  ].join("\n") + "\n";
   writeFile(path.join(distRoot, "_redirects"), redirectsContent);
   console.log(`Built ${pages.length} pages into ${distRoot}`);
 }
 
 await main();
+
+// A Pages build runs independently of GitHub Actions. Fail the build itself on local checks.
+if (process.env.CF_PAGES === "1") {
+  const tests = fs.readdirSync(path.join(projectRoot, "tests")).filter(name=>name.endsWith(".test.mjs"));
+  if (!tests.length) throw new Error("No release tests found.");
+  const run = (...args) => execFileSync(process.execPath, args, { cwd: projectRoot, stdio: "inherit" });
+  run("--test", ...tests.map(name=>path.join("tests",name)));
+  run("scripts/check-site.mjs");
+}

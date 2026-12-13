@@ -1,3 +1,5 @@
+import { TOTALBOAT_TABLETOP_KITS } from "../assets/totalboat-tabletop-kits.js";
+import { sikaSources } from "./multilingual-wave-1.mjs";
 import { POUR_PRODUCTS } from "../assets/pour-products.js";
 
 export const epoxyMeasurementLinks = {
@@ -39,17 +41,30 @@ export const epoxyResinCalculatorsByBrand = {
       table: {
         headers: ["Product", "Published kits used here", "A:B by volume", "Application to verify", "Calculate"],
         rows: [
-          ["TotalBoat TableTop", "2 US qt, 1 and 2 US gal", "1:1", "Surface coats. Use the TableTop technical sheet to choose film thickness and batch volume.", { label: "Compare TableTop kit combinations", url: "/totalboat-epoxy-kit-calculator/#calculator" }],
-          [POUR_PRODUCTS.fathom.label, "1.5, 3 and 6 US gal", "2:1", "Up to 2 in per lift for a river or slab. The 3 in limit applies to small castings of up to 1 US gal. Published application range is 60–80°F.", { label: "Fathom kit estimate", url: "/river-table-epoxy-calculator/?pourProduct=fathom#calculator" }],
-          [POUR_PRODUCTS.flowcast.label, "6, 12, 30 and 60 L", "2:1", "13–38 mm per lift up to 30 L without additional cooling. The manufacturer specifies 20–25°C for the resin, mold and workspace.", { label: "FlowCast kit estimate", url: "/river-table-epoxy-calculator/?pourProduct=flowcast#calculator" }]
+          ["TotalBoat TableTop", TOTALBOAT_TABLETOP_KITS.map(kit=>kit.label).join(", ")+" (US)", "1:1", "Surface coats. Use the TableTop technical sheet to choose film thickness and batch volume.", { label: "Compare TableTop kit combinations", url: "/totalboat-epoxy-kit-calculator/#calculator" }],
+          [POUR_PRODUCTS.fathom.label, POUR_PRODUCTS.fathom.sizes.join(", ")+" US gal", "2:1", "Up to 2 in per lift for a river or slab. The 3 in limit applies to small castings of up to 1 US gal. Published application range is 60–80°F.", { label: "Fathom kit estimate", url: "/river-table-epoxy-calculator/?pourProduct=fathom#calculator" }],
+          [POUR_PRODUCTS.flowcast.label, POUR_PRODUCTS.flowcast.sizes.join(", ")+" L", "2:1", "13–38 mm per lift up to 30 L without additional cooling. The manufacturer specifies 20–25°C for the resin, mold and workspace.", { label: "FlowCast kit estimate", url: "/river-table-epoxy-calculator/?pourProduct=flowcast#calculator" }]
         ],
-        note: "Manufacturer references checked November 17, 2026. Confirm local kit availability and the current instructions. A per-lift volume limit describes the casting, while a mixed batch limit describes what to mix at once."
+        note: "US TotalBoat and Canadian EcoPoxy kit references checked December 12, 2026. Confirm local kit availability and the current instructions. A per-lift volume limit describes the casting, while a mixed batch limit describes what to mix at once."
       },
       links: [
         { label: "TotalBoat TableTop instruction sheet and technical data", url: "https://support.totalboat.com/hc/en-us/articles/42950167264923-TotalBoat-TableTop-Epoxy-Instruction-Sheet-and-TDS" },
         { label: "TotalBoat Fathom instruction sheet and technical data", url: POUR_PRODUCTS.fathom.source },
         { label: "EcoPoxy FlowCast specifications and technical data", url: POUR_PRODUCTS.flowcast.source }
       ]
+    },
+    {
+      title: "Smooth floor coatings · Sikafloor-264 by region",
+      body: "For a smooth coat, convert the declared mass per square meter into liters using the local mixed density. These volume estimates do not specify a kit. Enter the mixed kit yield and price from your supplier.",
+      table: {
+        headers: ["Local sheet", "Per coat", "Mixed density", "Worked estimate"],
+        rows: [
+          ["Brazil","pt-BR","pt-br/consumo-resina-epoxi-por-m2"],
+          ["Spain","es","es/consumo-resina-epoxi-por-m2"],
+          ["France","fr","fr/quantite-resine-epoxy-par-m2"]
+        ].map(([label,locale,slug])=>[{label,url:sikaSources[locale].url},"0.25–0.30 kg/m²","≈ 1.40 kg/L",{label:"36 m² · "+locale,url:"/"+slug+"/?example=sika#calculator"}]),
+        note: "Checked December 12, 2026. At 0.28 kg/m² the example yields 5 m²/L per coat. Check substrate and current regional instructions. Package prices are illustrative."
+      }
     },
     {
       title: "Compare whole kits for the same river volume",

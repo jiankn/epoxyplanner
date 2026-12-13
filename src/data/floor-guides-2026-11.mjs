@@ -27,7 +27,6 @@ const sika = { label: "Sika: Sikafloor-200 Garage Epoxy Kit instruction sheet", 
 const apf = { label: "APF: Polyaspartic 7500 Low Odor product data sheet", url: "https://apfepoxy.com/cdn/shop/files/APF_Polyaspartic_7500_LowOdorMC_PDS__07.18.25.pdf", note: "manufacturer, Jul 18, 2025" };
 const simiron = { label: "Simiron: 2000PA polyaspartic product data sheet", url: "https://assets.unilogcorp.com/187/ITEM/DOC/Simiron_103191957_Specification_Sheet.pdf", note: "manufacturer, Feb 2020" };
 const armorPoly = { label: "ArmorGarage: polyaspartic floor system data sheet", url: "https://armorgarage.com/content/ArmorGarage_Polyaspartic_Floor_Coating_80_TDS.pdf", note: "kit seller" };
-const carboline = { label: "Carboline: Coating Concrete, Part 2", url: "https://carboline.com/solution-spot/posts/coating-concrete-part-2", note: "coatings manufacturer" };
 const concreteNetwork = { label: "Concrete Network: What's the Best Concrete Garage Floor Coating?", url: "https://www.concretenetwork.com/concrete/garage_floor/best-coating.html" };
 const vilaEpoxy = { label: "Bob Vila: Epoxy Garage Floor Cost", url: "https://www.bobvila.com/articles/epoxy-garage-floor-cost/", note: "updated Apr 26, 2024" };
 const vilaPoly = { label: "Bob Vila: Polyaspartic Floor Coating Cost", url: "https://www.bobvila.com/articles/polyaspartic-floor-coating-cost/", note: "updated Jan 31, 2024" };
@@ -288,7 +287,7 @@ export const basementEpoxyFloorCost = {
     {
       title: "Sources",
       body: "Installed prices use the shared rates behind our floor cost calculator, which are U.S. national averages. No major cost guide we checked publishes a separate basement rate, so treat these as planning ranges and confirm them with local quotes.",
-      links: [sika, carboline, simiron, vilaEpoxy, vilaPoly, armorCost, homeGuide],
+      links: [sika, simiron, vilaEpoxy, vilaPoly, armorCost, homeGuide],
       cards: [
         { title: "Gallons and kits", text: "Turn square feet and coats into gallons and kits for your basement.", slug: "epoxy-floor-coverage-calculator" },
         { title: "Is epoxy right for your floor?", text: "The trade-offs, how long it lasts, and why floors fail.", slug: "epoxy-floor-pros-and-cons" }
@@ -591,7 +590,7 @@ export const howToEpoxyGarageFloor = {
     {
       title: "Sources",
       body: "Steps, limits, and timing follow Sika's instruction sheet for one DIY kit, used as a worked example. We publish planning tools and have not tested this product. Other kits differ, sometimes a lot, so follow your own product's instructions and safety sheet.",
-      links: [sika, carboline, vilaEpoxy, concreteNetwork],
+      links: [sika, vilaEpoxy, concreteNetwork],
       cards: [
         { title: "Gallons and kits", text: "Enter your floor and label coverage to get the amount to buy.", slug: "epoxy-floor-coverage-calculator" },
         { title: "Two-car garage presets", text: "Run the kit estimate for measured garage sizes.", slug: "epoxy-floor-coverage-calculator" }

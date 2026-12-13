@@ -1,11 +1,36 @@
 const navToggle = document.querySelector("[data-nav-toggle]");
 const nav = document.querySelector("[data-nav]");
 
+function setNavigation(open) {
+  navToggle?.setAttribute("aria-expanded", String(open));
+  document.body.dataset.navOpen = String(open);
+  if (!open) closeNavMoreMenus();
+}
+
 if (navToggle && nav) {
-  navToggle.addEventListener("click", () => {
-    const expanded = navToggle.getAttribute("aria-expanded") === "true";
-    navToggle.setAttribute("aria-expanded", String(!expanded));
-    document.body.dataset.navOpen = String(!expanded);
+  navToggle.addEventListener("click", () => setNavigation(navToggle.getAttribute("aria-expanded") !== "true"));
+  const mobileMenu = window.matchMedia("(max-width:800px)");
+  const header = nav.parentElement;
+  function positionNavigation() {
+    // Match the keyboard order to the visible controls on both layouts.
+    if (mobileMenu.matches) header.append(navToggle, nav);
+    else header.querySelector(".brand").after(navToggle, nav);
+  }
+  positionNavigation();
+  mobileMenu.addEventListener("change", () => {
+    setNavigation(false);
+    positionNavigation();
+  });
+  function dismissOutside(event) {
+    if (document.body.dataset.navOpen === "true" && !nav.contains(event.target) && !navToggle.contains(event.target)) {
+      setNavigation(false);
+    }
+  }
+  document.addEventListener("click", dismissOutside);
+  document.addEventListener("focusin", dismissOutside);
+  document.addEventListener("focusin", event => {
+    if (!event.target.closest(".language-switcher")) closeLanguageSwitchers();
+    if (!mobileMenu.matches) closeNavMoreMenus(event.target.closest(".nav-more"));
   });
 }
 
@@ -108,13 +133,19 @@ window.googlefc.callbackQueue.push({
 googlePrivacyButton?.addEventListener("click", () => {
   if (typeof window.googlefc.showRevocationMessage !== "function") return;
   closePrivacyChoices();
-  window.googlefc.callbackQueue.push(() => window.googlefc.showRevocationMessage());
+  window.googlefc.showRevocationMessage();
 });
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
-    closeLanguageSwitchers();
-    closeNavMoreMenus();
+    const menu = document.querySelector(".language-switcher[open], .nav-more[open]");
+    if (menu) {
+      menu.open = false;
+      menu.querySelector("summary").focus();
+    } else if (document.body.dataset.navOpen === "true") {
+      setNavigation(false);
+      navToggle?.focus();
+    }
     closePrivacyChoices();
   }
   if (event.key !== "Tab" || !privacyModal || privacyModal.hidden) return;
@@ -150,3 +181,23 @@ document.querySelectorAll("[data-copy-embed]").forEach((button) => {
     setTimeout(() => { button.textContent = label; }, 2000);
   });
 });
+
+// Keep fragment links usable with the keyboard as well as on touch screens.
+const contents = document.querySelector(".contents");
+if (contents) {
+  document.addEventListener("click", event => {
+    if (!contents.contains(event.target) || event.target.closest("a")) contents.open = false;
+  });
+  contents.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      contents.open = false;
+      contents.querySelector("summary").focus();
+    }
+  });
+}
+const embedSection = document.querySelector("details.embed-promo");
+if (embedSection) {
+  const reveal = () => { if (location.hash === "#embed") embedSection.open = true; };
+  reveal();
+  window.addEventListener("hashchange", reveal);
+}

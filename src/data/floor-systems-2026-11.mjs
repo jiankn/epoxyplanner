@@ -11,7 +11,6 @@ const boxes = (area, rate, size = 40) => Math.ceil((area * rate * flakeWaste) / 
 
 const flakeSources = [
   { label: "Miracote: MiraFlor Flake Full Broadcast installation guideline", url: "https://miracote.com/wp-content/uploads/IG_MiraFlor-Flake-Full-Brodcast_MID-System-MIR-Rev-04.10.20.pdf", note: "manufacturer, rev. 04.10.20" },
-  { label: "Fidelio: Torginol vinyl flake quantity guide per 100 sq ft", url: "https://dfm.fidelio.ca/en/Catalog/Details/F2240-1/4", note: "distributor listing" },
   { label: "ArmorPoxy: light, medium, heavy and full flake coverage", url: "https://help.armorpoxy.com/knowledge/differences-flakes-light-medium-heavy", note: "kit seller" }
 ];
 
@@ -81,7 +80,7 @@ export const flakeCalculatorContent = {
           ["Medium partial", "Any", per100(FLAKE_RATES.medium), "Base color and flake share the surface."],
           ["Light partial", "Any", per100(FLAKE_RATES.light), "Scattered flecks on a solid-color floor."]
         ],
-        note: "Full-broadcast rates follow Miracote's installation guideline (0.12 lb/sq ft for 1/4 in chips, 0.15 lb/sq ft for 1/8 in) and a Torginol quantity guide (12.5, 15 and 25 lb per 100 sq ft). Partial rates follow ArmorPoxy's 1, 2 and 3–4 lb per 250 sq ft."
+        note: "Full-broadcast rates follow Miracote's installation guideline (0.12 lb/sq ft for 1/4 in chips, 0.15 lb/sq ft for 1/8 in) with editable planning examples of 12.5, 15 and 25 lb per 100 sq ft. Check your supplier’s published spread rates. Partial rates follow ArmorPoxy's 1, 2 and 3–4 lb per 250 sq ft."
       }
     },
     {
@@ -260,7 +259,7 @@ export const floorThicknessCalculator = {
   calculatorType: "film-thickness",
   resultEyebrow: "Dry film per coat",
   compareLabel: "Wet film, dry film, and the wet film for 10 dry mils",
-  note: "Enter the wet thickness you plan to spread and the volume solids from the data sheet. The result shows the cured film and the gallons for your floor.",
+  note: "Volume solids is on the product data sheet: 100% solids epoxy keeps its full wet thickness, while water-based kits are often near 50%.",
   statLabels: { raw: "Total dry build", split: "Coverage at this wet film", cost: "Material for the floor", layers: "Wet film per coat" },
   nextStepLinks: [
     { label: "Floor coverage calculator", slug: "epoxy-floor-coverage-calculator" },
@@ -270,8 +269,7 @@ export const floorThicknessCalculator = {
     calculatorHeading: "Convert wet film to dry film",
     currentRecommendation: "Dry film per coat",
     estimatedCost: "Material",
-    standard: "Wet film",
-    conservative: "Dry film",
+    conservative: "Dry film per coat",
     productFit: "Wet film for 10 dry mils",
     whyChangedEyebrow: "Working",
     whyChangedHeading: "How the thickness was worked out",

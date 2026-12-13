@@ -1,3 +1,5 @@
+import { searchTerms, languageAliases, queryVariants } from "./language-intents.mjs";
+import { existingCoverage, families, localProjects, markets, productSheets } from "./local-projects.mjs";
 const waveLastmod = "2026-12-06";
 
 export const wave1LocaleOrder = ["pt-BR", "es", "fr"];
@@ -35,7 +37,8 @@ function thicknessCoverageTable(numberLocale, headers, note) {
   };
 }
 
-const sikaSources = {
+export const sikaSources = {
+  ...productSheets,
   "pt-BR": {
     label: "Sika Brasil · Sikafloor-264: consumo por demão e densidade da mistura",
     url: "https://bra.sika.com/pt/construcao/pisos-industriais/revestimento-epoxi/pinturas-altos-solidos/sikafloor-264.html"
@@ -203,12 +206,12 @@ const activeLocales = {
           headers: ["Área do piso", "2 demãos a 5 m²/L (bruto)", "Com 10% de sobra", "Material a R$ 85/L (exemplo)"],
           rows: [
             ["20 m² (garagem pequena)", "8,0 L (~11,2 kg)", "8,8 L (~12,3 kg)", "R$ 748 (R$ 37,40/m²)"],
-            ["36 m² (garagem 2 carros)", "14,4 L (~20,2 kg)", "15,8 L (~22,2 kg)", "R$ 1.346 (R$ 37,40/m²)"],
+            ["36 m² (garagem 2 carros)", "14,4 L (~20,2 kg)", "15,84 L (~22,2 kg)", "R$ 1.346,40 (R$ 37,40/m²)"],
             ["50 m² (salão / oficina)", "20,0 L (~28,0 kg)", "22,0 L (~30,8 kg)", "R$ 1.870 (R$ 37,40/m²)"]
           ],
           note: "Consumo e densidade extraídos da ficha técnica da Sika Brasil (verificada em dezembro de 2026). O valor de R$ 85/L é ilustrativo: substitua pelo orçamento real do seu kit. Primer e preparo do concreto devem ser calculados à parte."
         },
-        links: [sikaSources["pt-BR"]]
+        links: [sikaSources["pt-BR"], { label: "Carregar exemplo de 36 m²", url: "/pt-br/consumo-resina-epoxi-por-m2/?example=sika#calculator" }]
       }
     ],
     faq: [
@@ -386,12 +389,12 @@ const activeLocales = {
           headers: ["Superficie de suelo", "2 capas a 5 m²/L (bruto)", "Con 10 % de margen", "Material a 28 €/L (ejemplo)"],
           rows: [
             ["20 m² (garaje 1 plaza)", "8,0 L (~11,2 kg)", "8,8 L (~12,3 kg)", "246,40 € (12,32 €/m²)"],
-            ["36 m² (garaje 2 plazas)", "14,4 L (~20,2 kg)", "15,8 L (~22,2 kg)", "443,52 € (12,32 €/m²)"],
+            ["36 m² (garaje 2 plazas)", "14,4 L (~20,2 kg)", "15,84 L (~22,2 kg)", "443,52 € (12,32 €/m²)"],
             ["50 m² (nave / taller)", "20,0 L (~28,0 kg)", "22,0 L (~30,8 kg)", "616,00 € (12,32 €/m²)"]
           ],
           note: "Datos de consumo y densidad según ficha técnica de Sika España (verificada en diciembre de 2026). El precio de 28 €/L es solo ilustrativo; calcula la imprimación por separado."
         },
-        links: [sikaSources.es]
+        links: [sikaSources.es, { label: "Cargar ejemplo de 36 m²", url: "/es/consumo-resina-epoxi-por-m2/?example=sika#calculator" }]
       }
     ],
     faq: [
@@ -569,12 +572,12 @@ const activeLocales = {
           headers: ["Surface de sol", "2 couches à 5 m²/L (brut)", "Avec 10 % de marge", "Matériau à 28 €/L (exemple)"],
           rows: [
             ["20 m² (garage 1 voiture)", "8,0 L (~11,2 kg)", "8,8 L (~12,3 kg)", "246,40 € (12,32 €/m²)"],
-            ["36 m² (garage 2 voitures)", "14,4 L (~20,2 kg)", "15,8 L (~22,2 kg)", "443,52 € (12,32 €/m²)"],
+            ["36 m² (garage 2 voitures)", "14,4 L (~20,2 kg)", "15,84 L (~22,2 kg)", "443,52 € (12,32 €/m²)"],
             ["50 m² (atelier)", "20,0 L (~28,0 kg)", "22,0 L (~30,8 kg)", "616,00 € (12,32 €/m²)"]
           ],
           note: "Consommation et masse volumique issues de Sika France (vérifiées en décembre 2026). Le tarif de 28 €/L est illustratif ; chiffrez le primaire séparément."
         },
-        links: [sikaSources.fr]
+        links: [sikaSources.fr, { label: "Charger l’exemple de 36 m²", url: "/fr/quantite-resine-epoxy-par-m2/?example=sika#calculator" }]
       },
       {
         title: "Tableau de dosage résine / durcisseur en ml (rapports en volume)",
@@ -621,72 +624,21 @@ const activeLocales = {
 };
 
 // All retired multilingual URLs redirect in ONE single hop to a live metric target.
-const retiredMultilingualRedirects = {
-  // pt-BR -> pt-br/consumo-resina-epoxi-por-m2
-  "pt-br": "pt-br/consumo-resina-epoxi-por-m2",
-  "pt-br/calculadora-resina-epoxi": "pt-br/consumo-resina-epoxi-por-m2",
-  "pt-br/calculadora-volume-resina-epoxi": "pt-br/consumo-resina-epoxi-por-m2",
-  "pt-br/quanta-resina-epoxi-preciso": "pt-br/consumo-resina-epoxi-por-m2",
-  "pt-br/preco-piso-epoxi-m2": "pt-br/consumo-resina-epoxi-por-m2",
-  "pt-br/calculadora-piso-epoxi": "pt-br/consumo-resina-epoxi-por-m2",
-  "pt-br/piso-epoxi-garagem-preco": "pt-br/consumo-resina-epoxi-por-m2",
-  "pt-br/quanta-resina-epoxi-para-garagem": "pt-br/consumo-resina-epoxi-por-m2",
-  // es -> es/consumo-resina-epoxi-por-m2
-  es: "es/consumo-resina-epoxi-por-m2",
-  "es/calculadora-resina-epoxi": "es/consumo-resina-epoxi-por-m2",
-  "es/calculadora-volumen-resina-epoxi": "es/consumo-resina-epoxi-por-m2",
-  "es/cuanta-resina-epoxi-necesito": "es/consumo-resina-epoxi-por-m2",
-  "es/precio-suelo-epoxi-m2": "es/consumo-resina-epoxi-por-m2",
-  "es/calculadora-suelo-epoxi": "es/consumo-resina-epoxi-por-m2",
-  "es/precio-epoxi-garaje": "es/consumo-resina-epoxi-por-m2",
-  "es/cuanta-resina-epoxi-para-garaje": "es/consumo-resina-epoxi-por-m2",
-  // fr -> fr/quantite-resine-epoxy-par-m2
-  fr: "fr/quantite-resine-epoxy-par-m2",
-  "fr/calculateur-resine-epoxy": "fr/quantite-resine-epoxy-par-m2",
-  "fr/calculateur-volume-resine-epoxy": "fr/quantite-resine-epoxy-par-m2",
-  "fr/combien-de-resine-epoxy-faut-il": "fr/quantite-resine-epoxy-par-m2",
-  "fr/prix-resine-epoxy-m2": "fr/quantite-resine-epoxy-par-m2",
-  "fr/calculateur-sol-epoxy": "fr/quantite-resine-epoxy-par-m2",
-  "fr/prix-sol-garage-epoxy": "fr/quantite-resine-epoxy-par-m2",
-  "fr/combien-de-resine-epoxy-pour-un-garage": "fr/quantite-resine-epoxy-par-m2",
-  // de -> metric English calculators (zero thin doorway pages)
-  de: "epoxy-calculator",
-  "de/epoxidharz-rechner": "epoxy-calculator",
-  "de/epoxidharz-volumen-rechner": "epoxy-calculator",
-  "de/wie-viel-epoxidharz-brauche-ich": "epoxy-calculator",
-  "de/epoxidharz-verbrauch-pro-m2": "epoxy-coverage-calculator",
-  "de/epoxidharz-kosten-pro-m2": "epoxy-coverage-calculator",
-  "de/epoxidboden-rechner": "epoxy-floor-coverage-calculator",
-  "de/garagenboden-epoxidharz-kosten": "epoxy-coverage-calculator",
-  "de/wie-viel-epoxidharz-fuer-garage": "epoxy-floor-coverage-calculator",
-  // it -> metric English calculators
-  it: "epoxy-calculator",
-  "it/calcolatore-resina-epossidica": "epoxy-calculator",
-  "it/calcolatore-volume-resina-epossidica": "epoxy-calculator",
-  "it/quanta-resina-epossidica-serve": "epoxy-calculator",
-  "it/consumo-resina-epossidica-m2": "epoxy-coverage-calculator",
-  "it/prezzo-pavimento-resina-epossidica-m2": "epoxy-coverage-calculator",
-  "it/calcolatore-pavimento-epossidico": "epoxy-floor-coverage-calculator",
-  "it/costo-pavimento-epossidico-garage": "epoxy-coverage-calculator",
-  "it/quanta-resina-epossidica-per-garage": "epoxy-floor-coverage-calculator"
+export function createMultilingualRedirects() {
+  return { ...languageAliases };
+}
+
+// Keep product data distinct from editable prices, pack sizes and labor.
+const sheetNotes = {
+  "pt-BR":["Consumo da pintura lisa", "Para a pintura lisa com Sikafloor-264, a ficha indica 0,25 a 0,30 kg/m² por demão. Use o consumo da sua ficha e o preço do fornecedor. A faixa não inclui o fundo."],
+  es:["Consumo del sellado liso","La ficha de Sikafloor-264 indica 0,25–0,30 kg/m² por capa para sellado liso. Usa el valor de tu producto para el acabado y presupuesta la imprimación por separado."],
+  fr:["Consommation de la finition","Pour un revêtement filmogène, la fiche de Sikafloor-264 indique 0,25 à 0,30 kg/m² par couche. Vérifiez la référence du produit avant de saisir sa consommation. Le primaire se calcule séparément."],
+  de:["Verbrauch aus dem Datenblatt","Für die Basisschicht im System MultiDur ES-10 nennt Sika für Sikafloor-264 Plus 0,25–0,30 kg/m² je Schicht. Diese Angabe gilt nur für diesen Aufbau. Die Grundierung hat einen eigenen Verbrauch."],
+  it:["Dalla scheda al consumo per mano","Per Sikafloor-264 applicato a rullo la scheda indica 0,25–0,30 kg/m². Usa la voce relativa al tuo ciclo di finitura e calcola il primer a parte."]
 };
 
-const retiredMultilingualPresets = Object.fromEntries(
-  Object.keys(retiredMultilingualRedirects)
-    .filter((slug) => slug === "de" || slug.startsWith("de/") || slug === "it" || slug.startsWith("it/"))
-    .map((slug) => [slug, { unit: "metric" }])
-);
-
-export function createMultilingualRedirects() {
-  return { ...retiredMultilingualRedirects };
-}
-
-export function createMultilingualRedirectPresets() {
-  return { ...retiredMultilingualPresets };
-}
-
 export function createMultilingualWave1Pages({ calculatorPage }) {
-  return wave1LocaleOrder.map((localeCode) => {
+  const original = wave1LocaleOrder.map((localeCode) => {
     const loc = activeLocales[localeCode];
     return calculatorPage({
       slug: loc.slug,
@@ -730,28 +682,33 @@ export function createMultilingualWave1Pages({ calculatorPage }) {
       reviewedOn: waveLastmod
     });
   });
-}
-
-export function createLanguageMarketCards() {
-  return wave1LocaleOrder.map((localeCode) => {
-    const loc = activeLocales[localeCode];
-    return {
-      title: `${loc.name} · ${loc.h1}`,
-      text: loc.description,
-      slug: loc.slug
-    };
+  return [...original.map(existingCoverage), ...localProjects(calculatorPage, activeLocales)].map(page => {
+    const [primaryKeyword, ...supportingKeywords] = searchTerms[page.slug];
+    const sections=[...page.sections];
+    if (["local-floor","local-price"].includes(page.calculatorType)) {
+      const [title,body]=sheetNotes[page.locale];
+      sections.push({title,body,links:[sikaSources[page.locale]]});
+    }
+    return { ...page, sections, primaryKeyword, supportingKeywords, searchAliases:queryVariants[page.slug] };
   });
 }
 
-const coverageAlternates = {
-  en: "epoxy-coverage-calculator",
-  "pt-BR": activeLocales["pt-BR"].slug,
-  es: activeLocales.es.slug,
-  fr: activeLocales.fr.slug,
-  "x-default": "epoxy-coverage-calculator"
-};
+export function createLanguageMarketCards(pages) {
+  return Object.values(markets).map(({root}) => {
+    const page=pages.find(p=>p.slug===root);
+    return {title:`${page.languageName} · ${page.h1}`,text:page.description,slug:root};
+  });
+}
 
 export function applyMultilingualAlternates(pages) {
-  const coverageSlugs = new Set(Object.values(coverageAlternates));
-  return pages.map((page) => (coverageSlugs.has(page.slug) ? { ...page, alternates: coverageAlternates } : page));
+  const languages = new Map();
+  for (const [kind,en] of Object.entries(families)) {
+    const alternates = {en};
+    for (const [locale,market] of Object.entries(markets)) {
+      if (market[kind]) alternates[locale]=market[kind];
+    }
+    alternates["x-default"]=en;
+    for (const slug of Object.values(alternates)) languages.set(slug,alternates);
+  }
+  return pages.map(page=>languages.has(page.slug) ? {...page,alternates:languages.get(page.slug)} : page);
 }

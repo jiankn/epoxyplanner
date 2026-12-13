@@ -75,14 +75,14 @@ test("without Google's API, privacy help opens without granting advertising cons
   assert.equal(app.document.body.dataset.cookieModal, undefined);
 });
 
-test("late Google readiness enables the applicable control and queues revocation", () => {
+test("late Google readiness enables the applicable control and opens revocation directly", () => {
   const app = harness();
   app.trigger.click();
   assert.equal(app.googleButton.hidden, true);
   const calls = app.ready();
   assert.equal(app.googleButton.hidden, false);
   app.googleButton.click();
-  assert.deepEqual(calls, ["queued", "revoke"]);
+  assert.deepEqual(calls, ["revoke"]);
   assert.equal(app.modal.hidden, true);
 });
 

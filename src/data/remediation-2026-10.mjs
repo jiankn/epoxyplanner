@@ -8,9 +8,7 @@ export const remediationRedirects = {
   "epoxy-pour-calculator": "deep-pour-epoxy-calculator",
   "round-epoxy-table-calculator": "table-top-epoxy-calculator",
   "bar-top-epoxy-calculator": "table-top-epoxy-calculator",
-  "epoxy-flood-coat-calculator": "table-top-epoxy-calculator",
-  "pt-br/calculadora-volume-resina-epoxi": "pt-br/consumo-resina-epoxi-por-m2",
-  "pt-br/quanta-resina-epoxi-preciso": "pt-br/consumo-resina-epoxi-por-m2"
+  "epoxy-flood-coat-calculator": "table-top-epoxy-calculator"
 };
 
 export const redirectPresets = {
@@ -20,7 +18,7 @@ export const redirectPresets = {
   "round-epoxy-table-calculator": { dimensionMode: "dimensions", shape: "round" }
 };
 
-const ratioSource = { label: "Crosslink Technology: volume and weight mixing ratios", url: "https://crosslinktech.com/support/trouble-shooting-guide/mix-ratio-related-problems.html" };
+const ratioSource = { label: "WEST SYSTEM dispensing and mixing", url: "https://www.westsystem.com/us/instruction/epoxy-basics/dispensing-and-mixing/" };
 const layerSource = { label: "MAS Deep Pour: technical bulletin and product conditions", url: "https://masepoxies.com/products/deep-pour-epoxy-resin" };
 const coatingSource = { label: "PrimaLoc: product-specific layer and recoat instructions", url: "https://primaloc.helpscoutdocs.com/article/789-maximum-thickness-depth" };
 
@@ -158,6 +156,11 @@ function improvePage(original) {
     if (["coverage", "surface"].includes(type)) page.calculatorType = "coating";
     if (["void-fill", "sphere", "cylinder", "cube"].includes(type)) page.supportsCount = true;
     if (locale !== "en") {
+      if (["local-floor","local-price"].includes(type)) return page;
+      if (page.calculatorType === "general") {
+        page.formDefaults = {length:30,width:20,depth:0.8,diameter:10,diameterSphere:6,sideLength:5,depthRound:0.5,pricePerGallon:locale==="pt-BR"?85:28};
+        return page;
+      }
       page.formDefaults = {
         length: 120, width: 60, depth: 1,
         diameter: 10, depthRound: 0.5, surfaceArea: 10, thickness: 1, pricePerGallon: 28,
@@ -249,7 +252,7 @@ function improvePage(original) {
     appendSection(page, "Using this guide with the planning tools", guideNotes[page.slug]);
     if (!(page.lastmod > "2026-10-30")) page.lastmod = "2026-10-30";
     page.reviewedOn = page.lastmod;
-    if (page.slug === "epoxy-cost-per-square-foot") page.embeddedCalculator = { calculatorType: "area-cost", resultEyebrow: "Budget per area", statLabels: { cost: "Total budget" } };
+    if (page.slug === "epoxy-cost-per-square-foot") page.embeddedCalculator = { calculatorType: "area-cost", resultEyebrow: "Budget per area", statLabels: { cost: "Total budget" }, note: "Material estimate from your inputs; add labor and other costs only when you have your own figures." };
     if (page.slug === "how-to-measure-a-river-table-for-epoxy") page.measurement = { kind: "river", caption: guideNotes[page.slug] };
     if (page.slug === "how-to-calculate-epoxy-pour") page.measurement = { kind: "rectangle", caption: guideNotes[page.slug] };
   }

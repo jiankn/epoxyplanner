@@ -2,7 +2,7 @@
 // 用法：npm run indexnow                 提交 sitemap 里的全部 URL
 //       npm run indexnow -- <url> <url>   只提交指定 URL
 import { INDEXNOW_KEY } from "./indexnow-key.mjs";
-import { site, pages } from "../src/data/site.mjs";
+import { site, pages } from "../src/data/publication.mjs";
 
 const host = new URL(site.origin).host;
 const args = process.argv.slice(2);

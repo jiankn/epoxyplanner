@@ -9,6 +9,11 @@
     "build": "node scripts/build.mjs",
     "preview": "node scripts/preview.mjs",
     "dev": "node scripts/build.mjs && node scripts/preview.mjs",
-    "indexnow": "node scripts/indexnow.mjs"
+    "indexnow": "node scripts/indexnow.mjs",
+    "test:browser": "playwright test",
+    "verify": "npm test && npm run build && npm run check && npm run test:browser"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
   }
 }

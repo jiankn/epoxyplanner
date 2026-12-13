@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="480" viewBox="0 0 900 480" role="img" aria-labelledby="title desc">
+  <title id="title">One coat on a rectangular tabletop</title>
+  <desc id="desc">A 60 by 30 inch top has 12.5 square feet of area. The blue wet coating is enlarged to show the four edges and runoff.</desc>
+  <defs>
+    <linearGradient id="coat" x2=".35" y2="1">
+      <stop stop-color="#e9f8ff"/><stop offset="1" stop-color="#92ceff"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="480" fill="#f7faff"/>
+  <g stroke="#19385f" stroke-width="2.5" stroke-linejoin="round">
+    <path fill="#dbb48a" d="M98 261 532 185 762 280 328 356 98 261v41l230 95 434-76v-41L328 356Z"/>
+    <path fill="#bb8962" d="M98 261v41l230 95v-41Z"/>
+    <path fill="#388fea" d="M98 243v18l230 95 434-76v-18l-434 76Z"/>
+    <path fill="url(#coat)" stroke="#1045fa" stroke-width="5" d="M98 243 532 167 762 262 328 338Z"/>
+    <path fill="none" d="M90 193l434-76M88 183l4 20m430-96 4 20m39 2 230 95m-235-86 10-18m220 113 10-18"/>
+    <path fill="none" d="M116 95v49l66 84M714 72h-63l-35 128M784 389h-50l-37-105"/>
+    <path fill="#388fea" stroke="#1263be" d="M426 339q9 3 9 25c0 14 15 14 15 0q0-24 10-31M480 330q9 4 9 13c0 10 11 10 11 0q0-14 9-18M443 399q-16 23 0 23t0-23Z"/>
+  </g>
+  <g font-family="Arial,sans-serif" font-weight="bold" font-size="27" fill="#142c49">
+    <text x="49" y="80">Four edges</text>
+    <text x="638" y="58">Wet coat</text>
+    <text x="275" y="142" transform="rotate(-10 275 142)">60 in</text>
+    <text x="657" y="152" transform="rotate(22 657 152)">30 in</text>
+    <text x="430" y="263" text-anchor="middle" font-size="38" fill="#073fbd">12.5 ft²</text>
+    <text x="620" y="427">1/8 in thick</text>
+    <text x="278" y="453">Runoff</text>
+    <path fill="none" stroke="#19385f" stroke-width="2.5" d="M379 445h32l20-22"/>
+  </g>
+</svg>

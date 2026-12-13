@@ -1,3 +1,6 @@
+import { calculate } from "../assets/calculator.js";
+import { floorCoating, garage, kitchen, river } from "../assets/examples.js";
+import { FLOOR_BUDGET_EXAMPLE } from "../assets/floor-cost-rates.js";
 import { POUR_PRODUCTS } from "../assets/pour-products.js";
 
 const updatedOn = "2026-12-06";
@@ -26,7 +29,7 @@ export const consolidationRedirectPresets = {
 const sources = {
   totalBoatTableTop: {
     label: "TotalBoat: TableTop Epoxy technical data and coverage guide",
-    url: "https://www.totalboat.com/products/tabletop-epoxy",
+    url: "https://support.totalboat.com/hc/en-us/articles/42950167264923-TotalBoat-TableTop-Epoxy-Instruction-Sheet-and-TDS",
     note: "manufacturer"
   },
   totalBoatFathom: {
@@ -44,24 +47,19 @@ const sources = {
     url: "https://primaloc.helpscoutdocs.com/article/789-maximum-thickness-depth",
     note: "manufacturer"
   },
-  crosslinkRatio: {
-    label: "Crosslink Technology: volume vs weight epoxy mixing ratios",
-    url: "https://crosslinktech.com/support/trouble-shooting-guide/mix-ratio-related-problems.html",
-    note: "formulator"
-  },
   sikaFloor217: {
     label: "Sika USA: Sikafloor-217 epoxy coating spread rates by mil thickness",
     url: "https://usa.sika.com/en/construction-products/flooring/flooring-products/epoxy-coatings/sikafloor-217.html",
     note: "manufacturer"
   },
   masDeepPour: {
-    label: "MAS Epoxies: Deep Pour X technical specifications",
+    label: "MAS Epoxies: Deep Pour product specifications",
     url: "https://masepoxies.com/products/deep-pour-epoxy-resin",
     note: "manufacturer"
   },
   westSystemMix: {
     label: "WEST SYSTEM: epoxy metering, ratios, and temperature notes",
-    url: "https://www.westsystem.com/instruction/epoxy-basics/dispensing-mixing/",
+    url: "https://www.westsystem.com/us/instruction/epoxy-basics/dispensing-and-mixing/",
     note: "manufacturer"
   }
 };
@@ -121,10 +119,16 @@ const pageVisuals = {
   "deep-pour-epoxy-calculator": visuals.deepPourLifts,
   "epoxy-pour-depth-guide": visuals.deepPourLifts,
   "epoxy-flake-calculator": visuals.flakeDensity,
-  "epoxy-floor-coverage-calculator": visuals.flakeDensity,
+  "epoxy-floor-coverage-calculator": visuals.garageLayers,
   "countertop-epoxy-calculator": visuals.countertopTakeoff,
   "epoxy-countertop-cost": visuals.countertopTakeoff,
-  "table-top-epoxy-calculator": visuals.countertopTakeoff,
+  "table-top-epoxy-calculator": {
+    src: "/assets/images/table-top-coat.svg",
+    width: 900,
+    height: 480,
+    alt: "A 60 by 30 inch tabletop with a thin wet coat, four exposed edges and resin dripping off the front edge.",
+    caption: "A 60 × 30 in top covers 12.5 ft². At 1/8 in wet thickness, one coat takes about 3.69 L before allowances. A 5% example allowance for edges and runoff adds about 184 mL. Count that loss only once."
+  },
   "epoxy-coverage-chart": visuals.coverageScale,
   "epoxy-coverage-calculator": visuals.coverageScale
 };
@@ -214,7 +218,7 @@ export function applyDecember2026Consolidation(page) {
       title: "Epoxy Mixing Ratio Calculator & Guide: Volume vs Weight (1:1, 2:1, 3:1)",
       h1: "Epoxy Mixing Ratio Guide: Volume vs Weight Charts",
       description:
-        "Split Part A resin and Part B hardener accurately for 1:1, 2:1, 3:1, or 100:45 systems. Includes live ratio calculator and why volume ratios never equal weight ratios.",
+        "Calculate Part A and Part B by volume or weight. Check 1:1, 2:1, 3:1 and 100:45 examples and split a total into equal batches.",
       sections: [
         ...page.sections,
         {
@@ -229,7 +233,7 @@ export function applyDecember2026Consolidation(page) {
             ],
             note: "Excess or short hardener leaves unreacted amines or soft, tacky cure spots that cannot be fixed by adding heat later."
           },
-          links: [sources.crosslinkRatio, sources.westSystemMix]
+          links: [sources.westSystemMix]
         }
       ]
     };
@@ -312,64 +316,50 @@ export function applyDecember2026Consolidation(page) {
     };
   }
 
-  // Enrich homepage with high-value worked-example preview cards and an original visual
+  // Build each preview from the same measurements as its calculator preset.
   if (page.slug === "") {
-    const existingSections = page.sections || [];
-    const workedSnapshots = {
-      title: "Verified planning benchmarks (click to load in calculator)",
-      body: "Instead of forcing every project through one generic box formula, each planner below models the real variables that change what you buy—coverage rates, cutouts, lifts, and whole kits.",
-      table: {
-        headers: ["Project benchmark", "Key inputs", "Order-ready output", "Tool"],
-        rows: [
-          [
-            "2-car garage floor (pro vs DIY)",
-            "20 × 20 ft (400 sq ft), 2 coats @ 160 sq ft/gal, 7% waste",
-            "5.35 US gal (two 3-gal kits); $1,600–$4,000 pro installed",
-            { label: "Garage Floor Cost", url: "/garage-floor-epoxy-calculator/" }
-          ],
-          [
-            "Live-edge river table (3 widths)",
-            "72 in long, 3/5/7 in segments, 3 in deep, 10% waste",
-            "5.14 US gal (four 1.5-gal kits), 3 lifts, 6 batches",
-            { label: "Load River Example", url: "/river-table-epoxy-calculator/?example=segmented#calculator" }
-          ],
-          [
-            "L-shaped kitchen countertop",
-            "96×24 in + 36×24 in − 24×24 in sink + 120×1.5 in edge",
-            "19.25 sq ft net coated area (~1.50 US gal @ 1/8 in raw)",
-            { label: "Countertop Takeoff", url: "/countertop-epoxy-calculator/" }
-          ],
-          [
-            "Garage + basement multi-zone floor",
-            "400 sq ft flake garage + 300 sq ft solid basement",
-            "9.36 US gal base + 55 lb 1/4-in flake ($4,650 benchmark)",
-            { label: "Load Floor Budget", url: "/epoxy-flooring-cost-calculator/?example=garage-basement#calculator" }
-          ]
-        ],
-        note: "All benchmark numbers are calculated live by the site's open formulas and match the Methodology verification suite."
+    const cost = calculate("floor-cost", garage);
+    const garagePlan = calculate("garage-floor", { ...garage, ...floorCoating });
+    const kitchenPlan = calculate("countertop", kitchen);
+    const riverPlan = calculate("river", river);
+    const budget = calculate("floor-budget", { zones: FLOOR_BUDGET_EXAMPLE });
+    const zonePlan = calculate("garage-floor", { ...floorCoating, floorMeasure: "area", floorArea: budget.area });
+    const flake = calculate("flake", { surfaceArea: FLOOR_BUDGET_EXAMPLE[0].surfaceArea, packageLb: 40, wastePct: 10, broadcast: "full", flakeSize: "1/4" });
+    const [shop, basement] = FLOOR_BUDGET_EXAMPLE;
+    const cases = [
+      {
+        id: "garage", title: "Two-car garage", result: garagePlan.primary,
+        dimension: `${garage.length} × ${garage.width} ft`,
+        inputs: `${floorCoating.coats} coats at ${floorCoating.coverageRate} ft²/gal, plus ${floorCoating.wastePct}% extra. Buy ${garagePlan.kits} kits of ${floorCoating.kitSize} gal each.`,
+        detail: `Installed estimate ${cost.primary.replaceAll(".00", "")}.`,
+        links: [["Cost", "garage-floor-epoxy-calculator"], ["Kits", "epoxy-floor-coverage-calculator"]]
+      },
+      {
+        id: "segmented", title: "River table", result: riverPlan.primary,
+        dimension: `${river.length} in long`,
+        inputs: `Three sections, ${river.segmentWidth1}, ${river.segmentWidth2} and ${river.segmentWidth3} in wide, all ${river.depth} in deep. Includes ${river.wastePct}% extra.`,
+        detail: `${riverPlan.kits} × ${river.kitSize} gal kits for ${riverPlan.liftCount} lifts and ${riverPlan.totalBatches} batches.`,
+        links: [["Edit table", "river-table-epoxy-calculator"]]
+      },
+      {
+        id: "kitchen", title: "Kitchen counter", result: kitchenPlan.primary,
+        dimension: kitchenPlan.detailRows.at(-1)[1],
+        inputs: `${kitchen.length} × ${kitchen.width} in and ${kitchen.runLength} × ${kitchen.runWidth} in runs, with a sink cutout and finished edge.`,
+        detail: `${(kitchenPlan.rawLiters / 3.785411784).toFixed(2)} gal at ⅛ in, plus ${kitchen.wastePct}% extra.`,
+        links: [["Edit counter", "countertop-epoxy-calculator"]]
+      },
+      {
+        id: "garage-basement", title: "Garage + basement", result: budget.primary,
+        dimension: `${budget.area} ft²`,
+        inputs: `${shop.surfaceArea} ft² garage and ${basement.surfaceArea} ft² basement. Allow ${zonePlan.primary} for both floors.`,
+        detail: `${flake.primary} of flakes for the garage only.`,
+        links: [["Edit budget", "epoxy-flooring-cost-calculator"]]
       }
-    };
-    const updatedSections = [
-      existingSections[0],
-      workedSnapshots,
-      ...existingSections.slice(1).map((sec) =>
-        sec.title === "Calculators for molds and small pieces"
-          ? {
-              ...sec,
-              cards: (sec.cards || []).filter(
-                (card) => !["sphere-resin-calculator", "cylinder-resin-calculator", "cube-resin-calculator"].includes(card.slug)
-              )
-            }
-          : sec
-      )
     ];
-    changes = {
-      ...changes,
-      lastmod: updatedOn,
-      reviewedOn: updatedOn,
-      visual: visuals.garageLayers,
-      sections: updatedSections
-    };
+    const area = garage.length * garage.width;
+    const floorExample = {area, coats: floorCoating.coats, rate: floorCoating.coverageRate,
+      extra: floorCoating.wastePct, raw: area * floorCoating.coats / floorCoating.coverageRate};
+    changes = { ...changes, lastmod: "2026-12-12", reviewedOn: "2026-12-12", cases, floorExample };
   }
 
   // Upgrade trust & E-E-A-T info pages: make indexable + sitemap-included (still allowAds: false)
@@ -388,15 +378,15 @@ export function applyDecember2026Consolidation(page) {
         {
           title: "Editorial and technical verification standards",
           points: [
-            "Published mathematical models: every volume, coverage, mil-thickness, mixing-ratio, and kit-rounding formula is documented openly on the Methodology page.",
-            "Primary manufacturer data: product-specific spread rates, densities, kit yields, and lift depth limits are cited directly from official technical data sheets (TotalBoat, EcoPoxy, Sika, MAS Epoxies, PrimaLoc, APF, Simiron, Crosslink Technology, and WEST SYSTEM).",
-            "Automated calculation regression suite: every site build runs 40+ automated unit tests checking imperial/metric equivalence, boundary rounding, lift batching, and input validation.",
+            "Published mathematical models: see Methodology for our geometry, unit conversions, rounding and example assumptions.",
+            "Primary manufacturer data: product-specific spread rates, densities, kit yields, and lift depth limits are cited directly from official technical data sheets (TotalBoat, EcoPoxy, Sika, MAS Epoxies, PrimaLoc, APF, Simiron, and WEST SYSTEM).",
+            "Automated calculation regression suite: our unit tests check imperial/metric equivalence, boundary rounding, lift batching, and input validation.",
             "Clear scope boundaries: we clearly separate geometric calculations and compiled market price ranges from manufacturer safety limits or professional contractor quotations."
           ]
         },
         {
           title: "Who maintains this site",
-          body: "Epoxy Project Planner is independently published and maintained by the Epoxy Planner Editorial & Engineering Team as an open-access planning software and technical reference library. We do not accept paid placement in calculator outputs, and we do not endorse a single resin brand. See Authors & Verification for how corrections are reviewed and logged."
+          body: "Epoxy Planner is an independent calculator and reference site. Send formula or source corrections to hello@epoxyplanner.com. We do not accept paid placement in calculator outputs, and we do not endorse a single resin brand. See Authors & Verification for how corrections are reviewed and logged."
         },
         {
           title: "Advertising and editorial independence",
@@ -416,15 +406,15 @@ export function applyDecember2026Consolidation(page) {
       title: "Editorial Team, Verification Process & TDS Sources",
       h1: "Editorial Standards, Verification & Technical Sources",
       intro:
-        "Epoxy Project Planner is built and maintained by the Epoxy Planner Editorial & Engineering Team. This page documents how formulas are tested, which manufacturer data sheets we verify against, and how we handle reader corrections.",
+        "This page documents how formulas are tested, which manufacturer data sheets we verify against, and how we handle reader corrections.",
       sections: [
         {
           title: "Publisher identity and editorial responsibility",
-          body: "The Epoxy Planner Editorial & Engineering Team develops the interactive calculators, maintains the automated test suite, and audits technical references from primary manufacturer publications. We publish as a dedicated software and technical-reference resource—not as a resin retailer or licensed flooring contractor—so users always know where software estimation ends and product-specific TDS compliance begins."
+          body: "Epoxy Planner publishes the calculators and examples on this site. Our estimates use your measurements and planning assumptions. Check the current product sheet before purchasing materials. Contact hello@epoxyplanner.com with corrections."
         },
         {
           title: "Primary manufacturer data library",
-          body: "Whenever a calculator preset or guide cites a coverage rate, density, mix ratio basis, kit size, or maximum pour depth, we link directly to the primary manufacturer or industry source and record the verification date:",
+          body: "This selection of references covers coating yields, casting limits and mixing ratios. Always match the product, hardener and region on your label.",
           links: [
             sources.totalBoatTableTop,
             sources.totalBoatFathom,
@@ -432,12 +422,11 @@ export function applyDecember2026Consolidation(page) {
             sources.sikaFloor217,
             sources.primaLocDepth,
             sources.masDeepPour,
-            sources.crosslinkRatio,
             sources.westSystemMix
           ]
         },
         {
-          title: "How every calculation is verified",
+          title: "What our tests cover",
           points: [
             "Imperial and metric parity checks confirm that converting inches to centimeters produces identical physical resin volumes and budgets.",
             "Multi-lift deep-pour and river-table schedules are tested against hand-calculated layer volumes and per-lift batch caps.",
@@ -472,20 +461,36 @@ export function applyDecember2026Consolidation(page) {
       lastmod: updatedOn,
       reviewedOn: updatedOn,
       intro:
-        "This policy explains contact information, hosting data, and Google advertising disclosures on Epoxy Project Planner. Last updated December 6, 2026. Calculator measurements are processed locally in your browser; our calculator code does not transmit your project dimensions to advertising services."
+        "This policy explains contact information, hosting data, and Google advertising disclosures on Epoxy Project Planner. Last updated December 13, 2026. Calculations run in your browser. Following a link between tools can put measurements and selected settings in the page URL. That URL can appear in browser history, hosting logs and requests from third-party scripts. Downloaded worksheets are created on your device. Saving a project or check stores your inputs, project and area names, optional observed result and date in local storage on this browser until you delete it or clear site data. Anyone with access to that browser can see saved checks. Scenario links include worksheet inputs in the URL fragment. Anyone you share a link with can read those values."
     };
   }
 
   if (page.slug === "methodology") {
     changes = {
       ...changes,
-      lastmod: updatedOn,
-      reviewedOn: updatedOn,
+      lastmod: "2026-12-13",
+      reviewedOn: "2026-12-13",
       sections: [
         ...page.sections,
         {
+          title: "Checking an estimate against a finished job, 13 December 2026",
+          body: "Start with the mixed volume including allowances, before rounding to whole packs. In Project report, save a name and your inputs on this device. Restore the job after completion and enter the amount actually used in the same unit. Save again to record the difference. A positive percentage means actual use exceeded the estimate. Report opened material separately from stock left in sealed kits. The pack comparison changes total demand by −5%, +5% and +10% while keeping pack size fixed. These are sensitivity checks, not measured error rates."
+        },
+        {
+          title: "Examples and reported measurements",
+          body: "Animations and editable scenarios use illustrative numbers. The river table and Spanish coverage pages also cite figures reported by the original builders or suppliers. We have not independently measured those jobs. Each observation applies to its documented materials and geometry. Personal project logs stay in the browser and are never pooled into public averages.",
+          links: [
+            {label:"Adafruit river table build",url:"https://learn.adafruit.com/glowing-neopixel-resin-river-table/table-build"},
+            {label:"Diamont workshop coverage example",url:"https://www.resinaepoxidiamont.com.ar/calculadora-de-resina/"}
+          ]
+        },
+        {
+          title: "Material estimates and purchasing, 12 December 2026",
+          body: "For a 400 ft² floor with two coats at 160 ft² per gallon, divide 800 by 160 and add 7% to get 5.35 gallons. Round up only after dividing by mixed kit yield. Two 3-gallon kits supply 6 gallons, leaving 0.65 gallons. Compare whole-kit prices separately from labor and preparation. For installed quotes, compare matching work at a common area. A blank item keeps the comparison open. The ratio calculator now splits equal batches using the selected basis. The metric floor tools convert kg/m² to L/m² using mixed density. Updates also address sphere and cube unit conversion, shape links and duplicate ratio fields."
+        },
+        {
           title: "Calculation & library consolidation, 6 December 2026",
-          body: "Consolidated single-shape calculators (sphere, cylinder, cube) into the primary Epoxy Volume Calculator via shape selectors so all solid geometry shares one verified calculation path. Merged overlapping coverage, depth, mix-ratio, and bar-top guides into comprehensive reference pages with primary manufacturer TDS links, and streamlined non-English support to fully localized metric m² planners in Brazilian Portuguese, Spanish, and French."
+          body: "Consolidated single-shape calculators (sphere, cylinder, cube) into the primary Epoxy Volume Calculator via shape selectors so these shapes share a calculation path. Merged overlapping coverage, depth, mix-ratio, and bar-top guides into comprehensive reference pages with primary manufacturer TDS links, and streamlined non-English support to fully localized metric m² planners in Brazilian Portuguese, Spanish, and French."
         }
       ]
     };

@@ -1810,7 +1810,7 @@ function computeGarageFloor(data) {
     : positiveInput(data, "length") * positiveInput(data, "width");
   requirePositive([area, coverageRate], text.t("errFloor"));
   const rawCoverageVolume = (area * coats) / coverageRate;
-  // Garage and instant coverage rates are always area per US gallon, independent of material pricing.
+  // The US garage planner uses area per US gallon, independent of material pricing.
   const rawCubicInches = cubicInchesFromGallons(rawCoverageVolume);
   const recommendedCubicInches = rawCubicInches * (1 + wastePct / 100);
   const conservativeCubicInches = rawCubicInches * (1 + wastePct / 100 + 0.05);
@@ -3196,7 +3196,8 @@ function applyQueryPresets(form, params) {
   if (params.get("from") === "quick" && ["coating", "local-floor"].includes(type)) {
     const metric = params.get("unit") === "metric";
     const area = Number(params.get("length")) * Number(params.get("width")) * (metric ? 1 : 0.3048 ** 2);
-    const rate = Number(params.get("coverageRate")) * (metric ? 1 : 0.3048 ** 2) / 3.785411784;
+    const perLiter = metric && params.get("rateBasis") === "liter";
+    const rate = Number(params.get("coverageRate")) * (metric ? 1 : 0.3048 ** 2) / (perLiter ? 1 : 3.785411784);
     if (Number.isFinite(area) && area > 0 && Number.isFinite(rate) && rate > 0) {
       set("surfaceArea", roundForInput(area));
       for (const key of ["coats", "wastePct"]) if (params.has(key)) set(key, params.get(key));

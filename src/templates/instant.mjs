@@ -27,11 +27,13 @@ export function instantHome(page, escapeHtml, chooser, languages) {
   const defaultDepth = metric ? 3 : 1.25;
   const defaultDiam = metric ? 60 : 24;
   const defaultDepthRound = metric ? 1.2 : 0.5;
-  const defaultRate = metric ? 14.86 : 160;
+  const defaultRate = metric ? 4 : 160;
   const defaultUnit = metric ? "metric" : "imperial";
   const lenUnit = metric ? "m" : "ft";
   const smallUnit = metric ? "cm" : "in";
-  const rateUnit = metric ? "m²/gal" : "ft²/gal";
+  const rateUnit = metric ? "m²/L" : "ft²/gal";
+  const [edit, close] = { en:["Edit","Close"], es:["Editar","Cerrar"], "pt-BR":["Editar","Fechar"],
+    fr:["Modifier","Fermer"], de:["Ändern","Schließen"], it:["Modifica","Chiudi"] }[locale];
 
   return `<section class="section instant" id="calculator">
     <div class="calculator-shell">
@@ -46,7 +48,7 @@ export function instantHome(page, escapeHtml, chooser, languages) {
                 /assets/images/blue-resin-1023.webp 1023w,
                 /assets/images/blue-resin-1536.webp 1536w"
         sizes="(max-width: 502px) 75.6vw, (max-width: 800px) 380px, (max-width: 960px) 51.41vw, (max-width: 1311px) 55.44vw, 727px">
-      <form class="calculator-root" data-calculator-type="instant" data-locale="${escapeHtml(locale)}" data-number-locale="${escapeHtml(page.numberLocale || "en-US")}" data-currency="${escapeHtml(page.currency || "USD")}" data-price-unit="${escapeHtml(page.priceUnit || "gallon")}" data-coats-word="${escapeHtml(coatsWord)}" data-extra-word="${escapeHtml(extraWord)}" novalidate>
+      <form class="calculator-root" data-calculator-type="instant" data-rate-basis="${metric ? "liter" : "gallon"}" data-locale="${escapeHtml(locale)}" data-number-locale="${escapeHtml(page.numberLocale || "en-US")}" data-currency="${escapeHtml(page.currency || "USD")}" data-price-unit="${escapeHtml(page.priceUnit || "gallon")}" data-coats-word="${escapeHtml(coatsWord)}" data-extra-word="${escapeHtml(extraWord)}" novalidate>
         <div class="instant-choice">
           <select name="shape" aria-label="${escapeHtml(isEn ? "Project" : c.projectAria)}">
             <option value="floor" selected>${escapeHtml(shapes.floor)}</option>
@@ -64,7 +66,7 @@ export function instantHome(page, escapeHtml, chooser, languages) {
           ${field("depthRound", fields.depth, defaultDepthRound, smallUnit)}
         </div>
         <details class="instant-settings">
-          <summary><span data-assumptions>2 ${escapeHtml(coatsWord)} · ${defaultRate.toLocaleString(locale)} ${escapeHtml(rateUnit)} · 7% ${escapeHtml(extraWord)}</span></summary>
+          <summary data-edit="${edit}" data-close="${close}"><span data-assumptions>2 ${escapeHtml(coatsWord)} · ${defaultRate.toLocaleString(locale)} ${escapeHtml(rateUnit)} · 7% ${escapeHtml(extraWord)}</span></summary>
           <div class="instant-fields">
             ${field("coats", fields.coats, 2, "")}${field("coverageRate", fields.coverageRate, defaultRate, rateUnit)}${field("wastePct", fields.wastePct, 7, "%")}
           </div>

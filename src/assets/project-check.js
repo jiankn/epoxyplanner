@@ -238,6 +238,10 @@ if(id==="ratio"){
 }
 
 const validValues=v=>Array.isArray(v)&&v.length===fields.length&&evaluateCheck(id,v);
+for (const link of document.querySelectorAll("[data-check-values]")) {
+  const values = link.dataset.checkValues.split(",").map(Number);
+  if (validValues(values)) link.addEventListener("click", () => apply(values));
+}
 function saved(){
   const list=JSON.parse(localStorage.getItem(storageKey)||"[]");
   return list.filter(r=>validValues(r.values)&&(r.actual===null||Number.isFinite(r.actual))&&Number.isFinite(r.date));

@@ -4,7 +4,8 @@ import { formatNumber, roundForInput } from "./number-format.js";
 const CM_PER_INCH = 2.54;
 const L_PER_US_GALLON = 3.785411784;
 
-// The homepage exposes coverage per US gallon in both systems.
+// Older links and the US floor planner express coverage per US gallon.
+const perLiter = data => data.unit === "metric" && data.rateBasis === "liter";
 export function computeInstant(data) {
   const {locale="en", numberLocale="en-US", shape, unit} = data;
   const metric = unit === "metric";
@@ -21,7 +22,7 @@ export function computeInstant(data) {
   if (shape==="floor") {
     const area = value("length") * value("width");
     floorAreaSqFt = metric ? area / 0.3048 ** 2 : area;
-    rawLiters = area * value("coats") / value("coverageRate") * L_PER_US_GALLON;
+    rawLiters = area * value("coats") / value("coverageRate") * (perLiter(data) ? 1 : L_PER_US_GALLON);
   } else {
     const area = shape==="round" ? Math.PI*(value("diameter")/2)**2 : value("length")*value("width");
     rawLiters = area * value(shape==="round" ? "depthRound" : "depth") * (metric ? 1 : CM_PER_INCH ** 3) / 1000;
@@ -44,6 +45,7 @@ export function updateQuickLink(root,result,data) {
     volumeLink.hidden = !result.primary;
     if (result.primary && data.shape === "floor") {
       const query = new URLSearchParams({ from: "quick", unit: data.unit });
+      if (perLiter(data)) query.set("rateBasis", "liter");
       for (const key of ["length", "width", "coverageRate", "coats", "wastePct"]) query.set(key, data[key]);
       const floorBase = volumeLink.dataset.floorTarget || "/epoxy-floor-coverage-calculator/";
       volumeLink.href = `${floorBase}#quick=${query}`;
@@ -86,7 +88,7 @@ function initInstant(form) {
   let unit = field("unit").value;
   const factor = (key, project, system) => {
     if (system !== "metric" || ["coats", "wastePct"].includes(key)) return 1;
-    if (key === "coverageRate") return 0.3048 ** 2;
+    if (key === "coverageRate") return 0.3048 ** 2 / (form.dataset.rateBasis === "liter" ? L_PER_US_GALLON : 1);
     return project === "floor" ? 0.3048 : CM_PER_INCH;
   };
   if (unit === "metric") {
@@ -99,7 +101,7 @@ function initInstant(form) {
   const render = () => {
     const floor = shape === "floor";
     const linear = unit === "metric" ? (floor ? "m" : "cm") : (floor ? "ft" : "in");
-    const rateUnit = linear + "²/gal";
+    const rateUnit = perLiter({unit, rateBasis: form.dataset.rateBasis}) ? "m²/L" : linear + "²/gal";
     for (const input of form.querySelectorAll("input")) {
       const label = input.closest("label");
       label.hidden = input.disabled = !Object.hasOwn(defaults[shape], input.name);

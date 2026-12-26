@@ -3,6 +3,7 @@ import { toolText } from "../assets/tool-text.js";
 import { stockText, floorText, priceText } from "../assets/project-math.js";
 import { renderNavigation } from "./navigation.mjs";
 import { renderCheck, densityChoices } from "./checks.mjs";
+import { renderGuideSheet } from "./guide-sheet.mjs";
 import { pageArt, renderLibrary } from "./library.mjs";
 import { instantHome } from "./instant.mjs";
 import { plannerText } from "../assets/planner-text.js";
@@ -898,13 +899,16 @@ function renderLinkDirectory(cards) {
 }
 
 function renderRelated(page, pageMap) {
-  const cards = [...new Set(page.related || [])].map(slug => pageMap.get(slug)).filter(Boolean);
+  const linked = new Set((page.sections || []).flatMap(section =>
+    (section.actions || []).map(action => action.href?.split(/[?#]/)[0])));
+  const cards = [...new Set(page.related || [])].map(slug => pageMap.get(slug))
+    .filter(card => card && !linked.has(hrefFor(card.slug))).slice(0, 4);
   if (!cards.length) return "";
   return `<section class="section related-section">
     <h2>${escapeHtml(uiText(page, "relatedHeading", "Related tools and guides"))}</h2>
     <div class="related-links">${cards.map(card=>`<a href="${hrefFor(card.slug)}">
       <span>${escapeHtml(categoryLabel(card,page))}</span>${escapeHtml(card.h1)}
-      <small>${escapeHtml(card.description)}</small></a>`).join("")}</div>
+      ${page.pageType === "guide" ? "" : `<small>${escapeHtml(card.description)}</small>`}</a>`).join("")}</div>
   </section>`;
 }
 
@@ -1065,7 +1069,8 @@ function resultRows(page) {
 function renderTaskLinks(links, heading) {
   if (!links?.length) return "";
   const label = heading ? `<span class="task-links__label">${escapeHtml(heading)}</span>` : "";
-  const anchors = links.map(({ label, href }) => `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`).join("");
+  const anchors = links.map(({ label, href, checkValues }) =>
+    `<a href="${escapeHtml(href)}"${checkValues ? ` data-check-values="${escapeHtml(checkValues.join(","))}"` : ""}>${escapeHtml(label)}</a>`).join("");
   return `<div class="task-links${heading ? " task-links--labeled" : ""}">${label}${anchors}</div>`;
 }
 
@@ -1442,6 +1447,7 @@ function renderPageBody(page, context) {
     calculator ? renderCalculator({ ...page, ...calculator }) : "",
     renderCheck(page.slug, page),
     page.pageType !== "info" ? renderReference(page,page.pageType === "guide") : renderVisual(page.visual),
+    renderGuideSheet(page, escapeHtml),
     renderChapters(page),
     page.pageType === "calculator" ? renderAdvice(page) : "",
     renderFaqs(page.faq,page),
@@ -1695,6 +1701,7 @@ export function renderPage(page, context) {
     ${page.visual ? '<script type="module" src="/assets/diagram-viewer.js"></script>' : ""}
     ${searchIndexUrl ? '<script type="module" src="/assets/site-search.js"></script>' : ""}
     ${hasCheck ? '<script type="module" src="/assets/project-check.js"></script>' : ""}
+    ${pageBody.includes('data-sheet=') ? '<script type="module" src="/assets/guide-sheet.js"></script>' : ""}
     ${calculatorScript}
   </body>
 </html>`;

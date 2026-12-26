@@ -95,7 +95,10 @@ export function homeProjects(page, escape, chooser, languages) {
           <h3>${escape(item.title)}</h3>
           <strong>${escape(item.result)}</strong>
           <p>${escape(item.inputs)} ${escape(item.detail)}</p>
-          <div>${item.links.map(([label, enSlug]) => link([label, locSlug(item.id === "mold" ? "resin-coaster-calculator" : enSlug), (["segmented","kitchen"].includes(item.id) ? "?example="+item.id : "")+"#calculator"])).join("")}</div>
+          <div>${item.links.map(([label, enSlug, example = ["segmented","kitchen"].includes(item.id) ? item.id : ""]) => {
+            const target = item.id === "mold" ? "resin-coaster-calculator" : enSlug;
+            return link([label, locSlug(target), (example ? "?example="+example : "")+"#calculator"]);
+          }).join("")}</div>
         </article>`).join("")}
       </div>
     </section>

@@ -21,7 +21,8 @@ for (const lang of NON_EN_LOCALES) {
     const home = pathFor(lang,"");
     for (const [shape,key,value] of [["floor","length","9"],["rectangle","length","120"],["round","diameter","23"]]) {
       await page.goto(home);
-      await expect(result(page)).toHaveText("19,63 L");
+      await expect(result(page)).toHaveText("19,26 L");
+      await expect(page.locator("[data-assumptions]")).toContainText("4 m²/L");
       await field(page,"shape").selectOption(shape);
       await field(page,key).fill(value);
       const before = await result(page).textContent();
@@ -31,6 +32,7 @@ for (const lang of NON_EN_LOCALES) {
       if(shape==="floor") {
         await expect(field(page,"surfaceArea")).toHaveValue("54");
         await expect(field(page,"coverageUnit")).toHaveValue("sqm-liter");
+        await expect(field(page,"coverageRate")).toHaveValue("4");
       } else await expect(field(page,key)).toHaveValue(value);
     }
     for (const [key,expected] of [["river-table-epoxy-calculator","11,49 L"],["countertop-epoxy-calculator","7,04 L"],["resin-coaster-calculator","254,47 mL"]]) {

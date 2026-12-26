@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { pages, site, redirects, redirectPresets } from "../src/data/publication.mjs";
 import { calculate } from "../src/assets/calculator.js";
 import { NON_EN_LOCALES, LOCALE_META, ROUTE_MAP } from "../src/data/i18n/routes.mjs";
+import { guideTypes } from "../src/data/i18n/guide-worksheets.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
@@ -76,6 +77,12 @@ for (const page of pages) {
   const hasAdCode = doc.includes("pagead2.googlesyndication.com");
   if (hasAdCode) adScripts++;
   const key = page.canonicalKey ?? page.slug;
+  if (guideTypes[key]) {
+    check(doc.includes(`data-sheet="${guideTypes[key]}"`) &&
+      /src="\/assets\/guide-sheet\.[a-f0-9]{12}\.js"/.test(doc) &&
+      (doc.match(/<dd data-value="[^"]+" data-unit="[^"]*">[^<]*\d[^<]*<\/dd>/g) || []).length >= 3,
+      name+": missing guide worksheet or static example");
+  }
   if (!key) check(/src="\/assets\/instant\.[a-f0-9]{12}\.js"/.test(doc) &&
     !/src="\/assets\/calculator\./.test(doc), name+": homepage must load only the quick calculator");
   const permitted = !key || (["calculator","guide"].includes(page.pageType) &&
@@ -115,6 +122,7 @@ for (const page of pages) {
       data[name] = attr(tags.find(tag => /\bselected\b/.test(tag)) || tags[0], "value");
     }
     const type = attr(form[0], "data-calculator-type");
+    if (type === "instant") data.rateBasis = attr(form[0], "data-rate-basis");
     if (page.locale && page.locale !== "en") {
       for (const [field,value] of Object.entries(page.formDefaults || {})) check(data[field]===String(value),name+": default mismatch "+field);
       if (["countertop","river","deep-pour","totalboat-kits"].includes(type)) check(doc.includes("data-calculation-table"),name+": no result table");
@@ -132,7 +140,7 @@ for (const page of pages) {
     try {
       const result = calculate(type, data);
       if(page.locale && page.locale!=="en"){
-        const sample = {instant:36*2*1.07*3.785411784/14.86, "seal-coat":0.99, river:11.4912, countertop:7.04, "deep-pour":23.1, "void-fill":0.4428}[type];
+        const sample = {instant:36*2*1.07/4, "seal-coat":0.99, river:11.4912, countertop:7.04, "deep-pour":23.1, "void-fill":0.4428}[type];
         if(sample) check(Math.abs(result.recommendedLiters-sample)<1e-7,name+": wrong default volume");
         if(type==="cost") check(data.costUnit==="liters" && Math.abs(result.projectedCost-(page.locale==="pt-BR"?459:151.2))<1e-6,name+": wrong default price");
       }

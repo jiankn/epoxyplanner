@@ -147,7 +147,9 @@ export function floorSheets(locale = "en", currency = "USD") {
         ${field(key + "Size", key === "flakes" ? "lb / box" : "gal / kit", size)}${field(key + "Price", fmtText(c.perPack, { cur }), price)}</div>
       <output></output></div>`).join("")}
     <div class="field-grid field-grid--two">${field("tools", fmtText(c.tools, { cur }), 125)}${field("other", fmtText(c.other, { cur }), 0)}</div>`)
-    + section("bids", c.bids, `${c.exportBtn} ${keyLabel(locale, "bids")}`, `<p class="plan-intro">${fmtText(c.bidsIntro, { cur })}</p>
+    + section("bids", c.bids, `${c.exportBtn} ${keyLabel(locale, "bids")}`, `
+    ${locale==="en" && globalThis.document?.getElementById("repair-length") ? '<a class="repair-link" href="#repair-length">What if repairs cost extra per linear foot? ↓</a>' : ""}
+    <p class="plan-intro">${fmtText(c.bidsIntro, { cur })}</p>
     <div class="bid-grid"><b data-area></b><b>${c.bidA}</b><b>${c.bidB}</b>
       ${c.scopes.map((name, i) => `<span>${name}</span>${field("A" + i, "A · " + name, scopeRates[i][0])}${field("B" + i, "B · " + name, scopeRates[i][1])}`).join("")}
       <b>${cur} / ft²</b><output data-rate-a></output><output data-rate-b></output>

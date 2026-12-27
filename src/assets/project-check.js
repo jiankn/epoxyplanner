@@ -1,4 +1,4 @@
-import {evaluateCheck} from "./check-math.js";
+import {evaluateCheck,repairQuote} from "./check-math.js";
 import {downloadRows} from "./csv.js";
 import {mountRecords} from "./project-records.js";
 
@@ -8,8 +8,13 @@ const form=document.querySelector("form[data-calculator-type]");
 mountRecords(form);
 const id=root.dataset.check;
 const t=JSON.parse(root.dataset.words);
-const fields=[...root.querySelectorAll(".check-fields input")];
-const labels=fields.map(input=>input.parentElement.textContent);
+const fixedFields=[...root.querySelectorAll(".check-fields > label input")];
+const repairFields=[...root.querySelectorAll("[data-repairs] input")];
+const lengthFields=[...fixedFields.slice(0,3),...repairFields];
+const fixedLabels=fixedFields.map(input=>input.parentElement.textContent);
+const lengthLabels=["Floor (ft², optional)","A all-in ($)","B base ($)",...repairFields.map(input=>input.parentElement.textContent)];
+let fields=fixedFields,labels=fixedLabels;
+const byLength=()=>fields===lengthFields;
 const note=el(".check-note");
 const transferText={
   en:["Copied from calculator","Check the other assumptions before using this result."],
@@ -19,15 +24,18 @@ const transferText={
 }[document.documentElement.lang.split("-")[0]];
 function resetSource(){
   fields.forEach(field=>field.classList.remove("from-estimate"));
-  note.textContent=t[16];
+  note.textContent=byLength()?"Example in USD and feet. Leave unknowns blank. Enter 0 if none.":t[16];
 }
-const initial=fields.map(input=>input.valueAsNumber);
+const initial=fixedFields.map(input=>input.valueAsNumber);
+const repairExample=lengthFields.map(input=>input.valueAsNumber);
 const fmt=(n,u="")=>{
   const money=/USD|R\$|€/.test(u);
   const digits=money?2:Math.abs(n)>0&&Math.abs(n)<0.1?4:Math.abs(n)<1?3:2;
   return new Intl.NumberFormat(document.documentElement.lang,{maximumFractionDigits:digits}).format(n);
 };
-const read=()=>fields.map(input=>input.valueAsNumber);
+const decimal=n=>n.toLocaleString("en-US",{maximumFractionDigits:4});
+const displayValue=(n,u)=>byLength()&&(!u||u==="ft")?decimal(n):fmt(n,u);
+const read=()=>fields.map((input,i)=>byLength()&&i===0&&!input.validity.badInput&&input.value===""?null:input.valueAsNumber);
 const actual=el("[data-actual]");
 const status=el("[role=status]");
 const live=el("[data-live]");
@@ -36,6 +44,53 @@ function node(tag,text){
   const child=document.createElement(tag);
   child.textContent=text;
   return child;
+}
+
+function setMode(length){
+  fields=length?lengthFields:fixedFields;
+  labels=length?lengthLabels:fixedLabels;
+  for(const i of [0,1,2])fixedFields[i].parentElement.firstChild.textContent=labels[i];
+  fixedFields[3].parentElement.hidden=el(".check-example").hidden=length;
+  for(const selector of ["[data-repairs]","[data-repair-scope]",".repair-question",".repair-decision"]){
+    el(selector).hidden=!length;
+  }
+  el(".check-plot").hidden=length;
+  el("[data-live]").textContent=length?"Use my floor area":t[2];
+  for(const button of root.querySelectorAll("[data-mode]")){
+    button.setAttribute("aria-pressed",String((button.dataset.mode==="length")===length));
+  }
+}
+
+function repairDecision(quote){
+  if(quote.kind==="alwaysEqual")return ["Same total at every length","B’s extra rate is zero."];
+  if(quote.kind==="alwaysB")return ["No break-even length","B starts lower and charges nothing extra."];
+  if(quote.kind==="alwaysA")return ["No break-even length","B starts higher. A costs less at every length."];
+  const ft=decimal(quote.tie)+" ft";
+  if(quote.kind==="equalThrough")return [quote.tie?"Same price through "+ft:"Same price at 0 ft","A costs less once B starts charging for extra feet."];
+  const approx=Number(quote.tie.toFixed(4))!==quote.tie;
+  const length=approx&&quote.tie<0.0001?"< 0.0001 ft":(approx?"≈ ":"")+ft;
+  return ["Break-even length · "+length,"B costs less below the break-even length. A costs less above it."];
+}
+
+function renderRepair(v){
+  const box=el(".repair-decision");
+  box.replaceChildren();
+  for(const button of root.querySelectorAll("[data-feet]")){
+    button.setAttribute("aria-pressed",String(v[5]===Number(button.dataset.feet)));
+  }
+  const invalid=fields.findIndex(input=>input.validity.badInput||input.validity.rangeUnderflow);
+  const missing=fields.findIndex((input,i)=>i>0&&i<5&&input.value==="");
+  const quote=repairQuote(v.slice(1));
+  if(invalid>=0||missing>=0||!quote){
+    box.textContent=invalid>=0?"Check "+labels[invalid]+". Enter a nonnegative number.":missing>=0?
+      "Confirm "+labels[missing]+". Enter 0 only if confirmed.":
+      "Check amounts and limits. Use nonnegative values, cents for bids and up to four decimals for rates and lengths.";
+    return;
+  }
+  const [heading,detail]=repairDecision(quote);
+  box.append(node("strong",heading),node("p",detail+(quote.tie==null?"":" The threshold is before rounding. Totals use cents.")));
+  if(!results)box.append(node("p",fields[5].value===""?"Enter the measured length to compare totals.":
+    quote.total==null?"Check the measured length. Use up to four decimals.":"Enter a valid floor area above zero in ft²."));
 }
 
 // Coordinates are derived only from validated numbers. The result table remains the text equivalent.
@@ -92,30 +147,69 @@ function render(){
   const list=el("dl");
   list.replaceChildren();
   for(const selector of ["[data-print]","[data-save]","[data-share]"])el(selector).disabled=!results;
+  if(byLength())renderRepair(v);
   if(!results){
+    if(byLength())return;
     list.textContent=id==="garage"?"Confirm all costs first. Use 0 only for included work.":t[4];
     return;
   }
-  plot(v,results);
+  if(!byLength())plot(v,results);
   for(const [name,n,unit] of results){
     const row=node("div","");
-    row.append(node("dt",name),node("dd",fmt(n,unit)+(unit?" "+unit:"")));
+    const value=displayValue(n,unit);
+    row.append(node("dt",name),node("dd",value+(unit?" "+unit:"")));
     list.append(row);
   }
   el("[data-actual-label]").textContent=t[8]+" · "+results[0][0]+" "+results[0][2];
 }
 function apply(values,observation=null){
+  if(id==="garage")setMode(values.length===6);
   resetSource();
-  fields.forEach((input,i)=>{input.value=values[i]});
+  fields.forEach((input,i)=>{input.value=Number.isFinite(values[i])?values[i]:""});
   actual.value=observation??"";
   render();
 }
-for(const input of fields){
+for(const input of [...fixedFields,...repairFields]){
   input.readOnly=false;
   input.oninput=()=>{resetSource(); actual.value=""; render()};
 }
 el(".check-actions").hidden=el("[data-reset]").hidden=false;
-el("[data-reset]").onclick=()=>apply(initial);
+el("[data-reset]").onclick=()=>apply(byLength()?repairExample:initial);
+if(id==="garage"){
+  el(".quote-modes").hidden=false;
+  for(const button of root.querySelectorAll("[data-mode]")){
+    button.onclick=()=>{
+      const length=button.dataset.mode==="length";
+      if(length===byLength())return;
+      setMode(length);
+      resetSource();
+      actual.value="";
+      render();
+    };
+  }
+  for(const button of root.querySelectorAll("[data-feet]")){
+    button.onclick=()=>{
+      fields[5].value=button.dataset.feet;
+      fields[5].dispatchEvent(new Event("input"));
+    };
+  }
+  el("[data-question]").onclick=async()=>{
+    const question=el(".repair-question p"),message=el(".repair-question span");
+    try{
+      await navigator.clipboard.writeText(question.textContent);
+      message.textContent="Question copied";
+    }catch{
+      const range=document.createRange();
+      range.selectNodeContents(question);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+      message.textContent="Select and copy the question above.";
+    }
+  };
+  document.addEventListener("click",event=>{
+    if(event.target.closest(".repair-link"))el('[data-mode="length"]').click();
+  });
+}
 const film=el("video");
 if(film){
   const play=el(".film-play"), caption=el(".film-caption");
@@ -237,7 +331,7 @@ if(id==="ratio"){
   form.querySelectorAll("[data-mix]").forEach(button=>button.addEventListener("click",clearProduct));
 }
 
-const validValues=v=>Array.isArray(v)&&v.length===fields.length&&evaluateCheck(id,v);
+const validValues=v=>Array.isArray(v)&&(v.length===fixedFields.length||(id==="garage"&&v.length===6))&&evaluateCheck(id,v);
 for (const link of document.querySelectorAll("[data-check-values]")) {
   const values = link.dataset.checkValues.split(",").map(Number);
   if (validValues(values)) link.addEventListener("click", () => apply(values));
@@ -264,7 +358,8 @@ function historyList(){
         historyList();
       }catch{status.textContent=t[19]}
     };
-    line.append(node("span",stamp+" · "+name+" "+fmt(n)+" "+u+diff),open,remove);
+    const mode=id!=="garage"?"":record.values.length===6?record.values[5]+" ft · ":"Fixed extra · ";
+    line.append(node("span",stamp+" · "+mode+name+" "+fmt(n)+" "+u+diff),open,remove);
     holder.append(line);
   }
 }
@@ -281,6 +376,21 @@ el("[data-history]").onclick=()=>{
   try{
     const records=saved();
     if(!records.length)return;
+    if(id==="garage"){
+      const rows=records.map(({date,values,actual})=>{
+        const length=values.length===6;
+        const result=evaluateCheck(id,values);
+        const quote=length?repairQuote(values.slice(1)):null;
+        const [outcome,gap]=result[length?2:5];
+        return [new Date(date).toISOString(),length?"Per linear foot":"Fixed extra",...values.slice(0,3),
+          length?null:values[3],...(length?values.slice(3):[null,null,null]),quote?.billable,quote?.charge,
+          result[0][1],result[1][1],result[length?5:2]?.[1],result[length?6:3]?.[1],length?null:result[4][1],
+          quote?repairDecision(quote)[0]:null,outcome,gap,actual,actual==null?"":actual-result[0][1]];
+      });
+      downloadRows("epoxy-garage",[["Date","B pricing",...fixedLabels,...lengthLabels.slice(3),"Billable ft","Repair USD",
+        "A complete USD","B complete USD","A per ft²","B per ft²","B extra to tie A USD","Break-even","Outcome","Gap USD",t[8],t[20]],...rows]);
+      return;
+    }
     const headings=evaluateCheck(id,records[0].values).map(([key,,u])=>key+" "+u);
     downloadRows("epoxy-"+id,[["Date",...labels,...headings,t[8],t[20]],...records.map(r=>{
       const rows=evaluateCheck(id,r.values);
@@ -298,10 +408,15 @@ el("[data-share]").onclick=async()=>{
   }
 };
 function loadFragment(){
+  if(id==="garage"&&location.hash==="#repair-length"){
+    el('[data-mode="length"]').click();
+    el(".quote-modes").scrollIntoView();
+    return;
+  }
   if(!location.hash.startsWith("#check=")||location.hash.length>600)return;
   const parts=location.hash.slice(7).split(",");
-  const values=parts.map(Number);
-  if(parts.every(Boolean)&&validValues(values)){
+  const values=parts.map(part=>part.trim()?Number(part):null);
+  if(validValues(values)){
     apply(values);
     root.scrollIntoView();
   }
@@ -314,10 +429,16 @@ el("[data-print]").onclick=()=>{
     node("h1",el("h2").textContent),node("p",location.origin+location.pathname),node("h2",t[0]));
   const table=node("table","");
   for(const [key,n,u] of [...read().map((n,i)=>[labels[i],n,""]),...results]){
+    if(n===null)continue;
     const row=node("tr","");
-    row.append(node("td",key),node("td",fmt(n)+" "+u));table.append(row);
+    const value=displayValue(n,u);
+    row.append(node("td",key),node("td",value+" "+u));table.append(row);
   }
   report.append(table);
+  if(byLength()){
+    report.append(node("h2",el(".repair-decision strong").textContent),node("p",el(".repair-decision p").textContent),
+      node("p",el("[data-repair-scope]").textContent),node("p",el(".repair-question p").textContent));
+  }
   if(actual.value&&actual.validity.valid)report.append(node("p",t[8]+" · "+results[0][0]+" "+fmt(actual.valueAsNumber)+" "+results[0][2]+" · "+t[20]+" "+fmt(actual.valueAsNumber-results[0][1])));
   document.body.append(report);
   const clear=()=>report.remove();

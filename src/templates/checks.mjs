@@ -133,6 +133,21 @@ function evidence(id) {
   if(id==="pt"||id==="fr")return `<p class="field-note">${id==="pt"?"Dados de referência · fichas francesas":"Fiches françaises · densité du mélange"} · ${sika.slice(1).map(p=>link(p)+" ≈ "+String(p.density).replace(".",",")+" kg/L").join(" · ")}</p>`;
   return "";
 }
+const quoteModes=`<div class="check-controls quote-modes" id="repair-length" role="group" aria-label="How does B charge for extra work?" hidden>
+  <button type="button" data-mode="fixed" aria-pressed="true">Fixed extra</button>
+  <button type="button" data-mode="length" aria-pressed="false">Per linear foot</button>
+</div>`;
+const repairScope=`<p data-repair-scope hidden>Compare prices only if both bids cover the same area, prep, repairs, coating and warranty. A covers all repairs. B charges only for feet over the included length. Ask for revised totals if there’s a minimum, cap or different scope.</p>`;
+const repairFields=`<div class="repair-fields" data-repairs hidden>
+  <label>B extra ($/linear ft)<input type="number" inputmode="decimal" min="0" step="0.0001" value="10"></label>
+  <label>Included in B (ft)<input type="number" inputmode="decimal" min="0" step="0.0001" value="0"></label>
+  <label>Measured repair (ft)<input type="number" inputmode="decimal" min="0" step="0.0001" value="35"></label>
+  <div class="check-controls" role="group" aria-label="Try a measured repair length">${[10,20,35].map(n=>`<button type="button" data-feet="${n}">${n} ft</button>`).join("")}</div>
+</div>`;
+const repairQuestion=`<div class="repair-question" hidden>
+  <p>How many linear feet of crack repair are included, how will you measure the length, and what do you charge per extra foot? Is there a minimum charge or a cap?</p>
+  <button type="button" data-question>Copy question</button><span aria-live="polite"></span>
+</div>`;
 export function renderCheck(slug, page = null) {
   if((page?.canonicalKey ?? slug)==="epoxy-resin-calculators-by-brand") return labelTable(false, page?.locale);
   if(page?.canonicalKey==="epoxy-mixing-ratio-guide" && page?.locale && page.locale!=="en") return labelTable(true, page.locale);
@@ -150,16 +165,17 @@ export function renderCheck(slug, page = null) {
     return new Intl.NumberFormat(locale,{maximumFractionDigits:digits}).format(n);
   };
   return `<section class="project-check" id="project-check" data-check="${escape(id)}" data-words='${escape(JSON.stringify(t))}'>
-    <span class="check-kicker">${t[0]}</span><h2>${escape(title)}</h2><p>${escape(example)}</p>
+    <span class="check-kicker">${t[0]}</span><h2>${escape(title)}</h2>${id==="garage"?quoteModes+repairScope:""}<p class="check-example">${escape(example)}</p>
     ${evidence(id)}
     <div class="check-grid">
       <div><div class="check-controls"><button data-live hidden>${t[2]}</button><button data-reset hidden>${t[3]}</button></div>
       <p class="check-note">${t[16]}</p>
-      <div class="check-fields">${fields.map((field,i)=>`<label>${escape(field)}<input type="number" inputmode="decimal" min="0" step="any" value="${escape(values[i])}" readonly></label>`).join("")}</div></div>
-      <div class="check-output"><div class="check-plot"></div>
+      <div class="check-fields">${fields.map((field,i)=>`${id==="garage"&&i===3?repairFields:""}<label>${escape(field)}<input type="number" inputmode="decimal" min="0" step="any" value="${escape(values[i])}" readonly></label>`).join("")}</div></div>
+      <div class="check-output">${id==="garage"?'<div class="repair-decision" aria-live="polite" hidden></div>':""}<div class="check-plot"></div>
         <dl aria-live="polite">${rows.map(([key,n,u])=>`<div><dt>${escape(key)}</dt><dd>${fmt(n,u)}${u?" "+u:""}</dd></div>`).join("")}</dl>
       </div>
     </div>
+    ${id==="garage"?repairQuestion+'<p class="field-note">Calculated in this browser. Anyone with a scenario link can see the numbers you share.</p>':""}
     <div class="check-actions" hidden>
       <button data-print>${t[5]}</button><button data-share>${t[7]}</button>
       <details><summary>${t[9]}</summary><p>${t[12]} ${t[22]}</p>

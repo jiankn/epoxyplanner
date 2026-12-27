@@ -2,10 +2,63 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {existsSync,readFileSync,statSync} from "node:fs";
 import {projects} from "../src/data/project-checks.mjs";
-import {evaluateCheck as check} from "../src/assets/check-math.js";
+import {evaluateCheck as check,repairQuote} from "../src/assets/check-math.js";
 import {labels} from "../src/data/label-library.mjs";
 import {renderCheck} from "../src/templates/checks.mjs";
 import {reservePlan} from "../src/assets/project-records.js";
+
+test("garage repair length changes the completed bid at the quoted threshold",()=>{
+  for(const [ft,total,label,gap] of [[10,2200,"B saves",100],[20,2300,"Same total · gap",0],[35,2450,"A saves",150]]){
+    const values=[2300,2100,10,0,ft];
+    const rows=check("garage",[400,...values]);
+    assert.equal(repairQuote(values).tie,20);
+    assert.deepEqual(rows.slice(0,3),[["A complete",2300,"USD"],["B complete",total,"USD"],[label,gap,"USD"]]);
+    assert.equal(rows.at(-1)[1],total/400);
+    assert.deepEqual(rows.slice(0,2),check("garage",[400,2300,2100,ft*10]).slice(0,2));
+  }
+  for(const ft of [0,2,5,5.25,25,35]){
+    const quote=repairQuote([2300,2100,10,5,ft]);
+    assert.equal(quote.tie,25);
+    assert.equal(quote.billable,Math.max(0,ft-5));
+    assert.equal(quote.total,2100+10*quote.billable);
+  }
+});
+
+test("garage quotes distinguish missing terms, zero rates and ranges of equal prices",()=>{
+  const values=[2300,2100,10,0,20];
+  for(const index of [0,1,2,3,4]){
+    for(const invalid of [NaN,null,"",-1,1e10,Infinity]){
+      const changed=values.with(index,invalid);
+      assert.equal(check("garage",[400,...changed]),null);
+      assert.equal(repairQuote(changed)?.total,undefined);
+      if(index<4)assert.equal(repairQuote(changed),null);
+    }
+  }
+  assert.deepEqual(repairQuote(values.slice(0,4)),{kind:"cross",tie:20});
+  assert.equal(repairQuote([100,110,5,2,0]).kind,"alwaysA");
+  assert.equal(repairQuote([100,110,0,2,0]).kind,"alwaysA");
+  assert.equal(repairQuote([100,90,0,2,100]).kind,"alwaysB");
+  assert.equal(repairQuote([100,100,0,2,100]).kind,"alwaysEqual");
+  assert.deepEqual(repairQuote([100,100,5,2,2]),{kind:"equalThrough",tie:2,billable:0,charge:0,total:100,difference:0});
+  assert.equal(repairQuote([100,100,5,2,3]).difference,-5);
+  assert.equal(repairQuote([0,0,1,0,0]).tie,0);
+  assert.equal(check("garage",[400,2300,2100,10,5]),null);
+  assert.equal(check("garage",[400,2300,2100,10,5,30,999]),null);
+  assert.equal(check("garage",[null,2300,2100,10,0,35]).length,5);
+  assert.equal(check("garage",[0,2300,2100,10,0,35]),null);
+  assert.equal(check("garage",[null,2300,2100,350]),null);
+});
+
+test("repair charges round once to the cent and retain fractional feet",()=>{
+  assert.equal(repairQuote([1.01,0,1.005,0,1]).difference,0);
+  assert.equal(repairQuote([1,0,1.0049,0,1]).difference,0);
+  assert.equal(repairQuote([1,0,100,4,4.0001]).charge,.01);
+  assert.equal(repairQuote([100.02,100,.1,.1,.3]).tie,.3);
+  assert.equal(repairQuote([100.02,100,.1,.1,.3]).difference,0);
+  assert.equal(repairQuote([100.001,100,1,0,1]),null);
+  assert.equal(repairQuote([100,100,.00001,0,1]),null);
+  assert.equal(repairQuote([100,100,1e9,0,1e9]),null);
+});
 test("a small increase past a full pack changes the order",()=>{
   assert.equal(reservePlan(0.3,0.1).spare,0);
   assert.deepEqual(reservePlan(6,3).scenarios.map(row=>row[2]),[2,2,3,3]);

@@ -1,6 +1,107 @@
 import {test,expect} from "@playwright/test";
+import {readFile} from "node:fs/promises";
 test.beforeEach(async({page})=>{
   await page.route("**/*",route=>new URL(route.request().url()).hostname==="localhost"?route.continue():route.abort());
+});
+test("compare bids opens the repair worksheet and only charges for excess linear feet",async({page})=>{
+  await page.goto("/garage-floor-epoxy-calculator/?example=garage");
+  await page.locator("[data-open-sheet=bids]").click();
+  await page.locator("#bids .repair-link").click();
+  const section=page.locator("#project-check"),table=section.locator("dl");
+  const decision=section.locator(".repair-decision");
+  await expect(decision).toContainText("Break-even length · 20 ft");
+  const requests=[];
+  page.on("request",request=>{
+    // Moving down the mobile worksheet may bring the existing lazy image into view.
+    if(request.resourceType()==="image"&&request.url()===new URL("/assets/images/garage-floor-system-layers.png",page.url()).href)return;
+    requests.push(request.url());
+  });
+  for(const [feet,total,pick,gap] of [[10,"2,200","B saves",100],[20,"2,300","Same total",0],[35,"2,450","A saves",150]]){
+    await section.getByRole("button",{name:feet+" ft",exact:true}).click();
+    await expect(table.locator("div").filter({hasText:"B complete"})).toContainText(total+" USD");
+    await expect(table.locator("div").filter({hasText:pick})).toContainText(gap+" USD");
+  }
+  const included=section.getByLabel("Included in B"),rate=section.getByLabel("B extra"),measured=section.getByLabel("Measured repair (ft)",{exact:true});
+  await included.fill("5");
+  await expect(decision).toContainText("25 ft");
+  await measured.fill("");
+  await expect(decision).toContainText("25 ft");
+  await expect(decision).toContainText("Enter the measured length");
+  await expect(table).toBeEmpty();
+  await measured.fill("0");
+  await expect(table).toContainText("2,100 USD");
+  await included.fill("");
+  await expect(table).toBeEmpty();
+  await expect(decision).toContainText("Confirm Included in B");
+  await included.fill("0");
+  await rate.fill("");
+  await expect(decision).toContainText("Confirm B extra");
+  for(const key of ["save","share","print"])await expect(section.locator("[data-"+key+"]")).toBeDisabled();
+  await rate.fill("0");
+  await expect(decision).toContainText("No break-even length");
+  await expect(table).toContainText("200 USD");
+  await section.getByLabel("B base").fill("2300");
+  await expect(decision).toContainText("Same total at every length");
+  await rate.fill("10");
+  await included.fill("5");
+  await expect(decision).toContainText("Same price through 5 ft");
+  await section.getByLabel("B base").fill("2400");
+  await expect(decision).toContainText("A costs less at every length");
+  await measured.fill("-1");
+  await expect(table).toBeEmpty();
+  await section.locator("[data-reset]").click();
+  await expect(decision).toContainText("20 ft");
+  await section.getByLabel("Floor (ft², optional)").fill("");
+  await expect(table).toContainText("150 USD");
+  await expect(table).not.toContainText("per ft²");
+  await section.locator("[data-live]").click();
+  await expect(table).toContainText("5.75 USD/ft²");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  expect(requests).toEqual([]);
+});
+
+test("repair print, clipboard, share and mixed history keep the correct pricing mode",async({page})=>{
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.copied=text}}});
+    window.print=()=>{};
+  });
+  await page.goto("/garage-floor-epoxy-calculator/#check=400,2300,2100,200");
+  const section=page.locator("#project-check");
+  await section.locator(".check-actions summary").click();
+  await section.locator("[data-save]").click();
+  await section.locator('[data-mode="length"]').click();
+  await section.getByLabel("B extra").fill("10.0125");
+  await section.getByLabel("Included in B").fill("4.125");
+  await section.getByLabel("Measured repair (ft)",{exact:true}).fill("14.125");
+  await section.locator("[data-question]").click();
+  expect(await page.evaluate(()=>window.copied)).toMatch(/linear feet.*minimum.*cap/);
+  await section.locator("[data-share]").click();
+  const link=await page.evaluate(()=>window.copied);
+  expect(link).toBe("http://localhost:4287/garage-floor-epoxy-calculator/#check=400,2300,2100,10.0125,4.125,14.125");
+  await section.locator("[data-save]").click();
+  await section.locator("[data-print]").click();
+  const report=page.locator("#project-report");
+  for(const text of ["10.0125","4.125","2,200.13 USD","99.87 USD","Break-even length","same area","minimum"])await expect(report).toContainText(text);
+  await expect(report).not.toContainText("B missing work");
+  await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+  const download=page.waitForEvent("download");
+  await section.locator("[data-history]").click();
+  const csv=await readFile(await (await download).path(),"utf8");
+  expect(csv).toContain('"Per linear foot","400","2300","2100","","10.0125","4.125","14.125","10","100.13"');
+  expect(csv).toContain('"Fixed extra","400","2300","2100","200"');
+  await page.goto(link);
+  await page.reload();
+  await expect(section.getByLabel("Included in B")).toHaveValue("4.125");
+  await expect(section.locator("dl")).toContainText("99.87 USD");
+  await section.locator(".check-actions summary").click();
+  const open=section.locator("[data-records]").getByRole("button",{name:"Open"});
+  await open.last().click();
+  await expect(section.getByLabel("B missing work")).toHaveValue("200");
+  await expect(section.locator("dl")).toContainText("Same total");
+  await open.first().click();
+  await expect(section.getByLabel("B extra")).toHaveValue("10.0125");
+  await page.locator("[data-check-values]").first().click();
+  await expect(section.getByLabel("B missing work")).toHaveValue("475");
 });
 test("quote scenario, optional actual, private history, share and report",async({page})=>{
   await page.goto("/garage-floor-epoxy-calculator/");

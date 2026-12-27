@@ -2,9 +2,33 @@
 const rounded = n => Number(n.toPrecision(15));
 const packs = (q,size) => Math.ceil(rounded(q/size));
 const whole = n => Math.floor(rounded(n));
+
+// Prices are in cents. Rates and lengths accept four decimal places.
+// Round the extended charge once, half up, even on a half-cent boundary.
+export function repairQuote([a,b,rate,included,measured]) {
+  const valid=(n,scale)=>Number.isFinite(n)&&n>=0&&n<=1e9&&Math.round(n*scale)/scale===n;
+  if(!valid(a,100)||!valid(b,100)||!valid(rate,10000)||!valid(included,10000))return null;
+  const gap=Math.round(a*100)-Math.round(b*100);
+  const price=Math.round(rate*10000);
+  const allowance=Math.round(included*10000);
+  const kind=!price ? (gap===0?"alwaysEqual":gap>0?"alwaysB":"alwaysA")
+    : gap<0?"alwaysA":gap===0?"equalThrough":"cross";
+  const tie=kind==="cross"?rounded(included+gap*100/price):kind==="equalThrough"?included:null;
+  const terms={kind,tie};
+  if(!valid(measured,10000))return terms;
+  const excess=Math.max(0,Math.round(measured*10000)-allowance);
+  const cents=Number((BigInt(excess)*BigInt(price)+500000n)/1000000n);
+  const total=Math.round(b*100)+cents;
+  // Keep cents within the 15 significant digits used in result rows.
+  if(total>=1e15)return null;
+  return {...terms,billable:excess/10000,charge:cents/100,total:total/100,difference:(gap-cents)/100};
+}
+
 export function evaluateCheck(key, values) {
   const [a,b,c,d,e,f,g,h,i] = values;
-  if (!values.every(x=>Number.isFinite(x) && x>=0 && x<=1e9)) return null;
+  // Only the length-based comparison can omit floor area. It affects unit costs alone.
+  const noArea=key==="garage"&&values.length===6&&a===null;
+  if (!(noArea?values.slice(1):values).every(x=>Number.isFinite(x) && x>=0 && x<=1e9)) return null;
   const int = x => Number.isSafeInteger(x) && x>0;
   const rows=[];
   const add = (label,n,u="") => rows.push([label,rounded(n),u]);
@@ -43,6 +67,17 @@ export function evaluateCheck(key, values) {
       if(a+b<=c)return null;
       add("Before cutout",a+b,"ft²");add("Net top",a+b-c,"ft²");add("With faces",a+b-c+d,"ft²");break;
     case "garage": {
+      if(values.length===6){
+        const quote=repairQuote([b,c,d,e,f]);
+        if(a===0||quote?.total==null)return null;
+        const {total,billable,charge,difference}=quote;
+        add("A complete",b,"USD");add("B complete",total,"USD");
+        add(difference>0?"B saves":difference<0?"A saves":"Same total · gap",Math.abs(difference),"USD");
+        add("Billable repair",billable,"ft");add("B repair charge",charge,"USD");
+        if(!noArea){add("A per ft²",b/a,"USD/ft²");add("B per ft²",total/a,"USD/ft²");}
+        break;
+      }
+      if(values.length!==4)return null;
       if(!a||!b||!c)return null;
       const gap=Math.round(b*100)-Math.round(c*100)-Math.round(d*100);
       add("A complete",b,"USD");add("B complete",c+d,"USD");add("A per ft²",b/a,"USD/ft²");add("B per ft²",(c+d)/a,"USD/ft²");

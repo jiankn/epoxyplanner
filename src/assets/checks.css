@@ -18,6 +18,22 @@
 .check-plot svg{width:100%;height:auto;max-height:177px;margin:0 auto 12px}
 .check-output dl>div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #dce4ef;padding:8px 0}
 .check-output dd{text-align:right;font-weight:700;color:#113ea9;font-variant-numeric:tabular-nums}
+.repair-link{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+.quote-modes{margin:16px 0 12px}
+.quote-modes button[aria-pressed=true]{background:var(--blue);color:white;box-shadow:inset 0 -3px #08289d}
+.repair-fields{display:contents}
+.repair-fields .check-controls{grid-column:1/-1}
+.repair-fields button{flex:1}
+.repair-fields button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--blue)}
+.repair-decision:not([hidden])~dl>div:nth-child(3){font-weight:700;color:#113ea9}
+.repair-decision{color:#113ea9;font-weight:600;padding-bottom:16px}
+.repair-decision strong{display:block;font-size:clamp(19px,2vw,24px);letter-spacing:-.03em}
+.repair-decision p{margin-top:6px;font-weight:450;font-size:15px;color:#334866}
+.repair-decision p+p{font-weight:650;color:#113ea9}
+.repair-question{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.repair-question p{flex:1 1 400px;color:var(--ink)}
+.repair-question span{color:#103ac9;font-size:14px}
+.repair-question span:empty{display:none}
 .check-actions{margin-top:18px}
 .check-actions details[open]{width:100%}
 .check-actions details p,.check-actions details label,[data-records]>div{margin:12px 0;font-size:14px}

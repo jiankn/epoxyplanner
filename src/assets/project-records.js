@@ -127,6 +127,7 @@ export function mountRecords(form){
   const panel=document.querySelector("[data-material-plan]");
   const root=node("details");
   root.className="project-records";
+  root.setAttribute("data-clarity-mask", "true");
   root.innerHTML=`<summary>${w[0]}</summary><p>${w[3]}</p>
     <div class="record-fields">
       <label>${w[4]}<input type="text" autocomplete="off" maxlength="70"></label>

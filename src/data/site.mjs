@@ -1,4 +1,5 @@
 import { createFirstBatchPages } from "./seo-batch-2026-05.mjs";
+import { addClarityDisclosure } from "./clarity.mjs";
 import { guideAdditions } from "./guide-content.mjs";
 import { enrichGuide } from "./i18n/guide-evidence.mjs";
 import { improvePages, remediationRedirects, redirectPresets as earlierRedirectPresets } from "./remediation-2026-10.mjs";
@@ -2425,7 +2426,7 @@ const enLivePages = fillGuideHub(
     .map(rewriteLinks)
 );
 const localizedPages = buildFullLocalizedPages(multilingualWave1Pages, enLivePages);
-const livePages = [...enLivePages, ...localizedPages].map(enrichGuide);
+const livePages = [...enLivePages, ...localizedPages].map(enrichGuide).map(addClarityDisclosure);
 const liveSlugs = new Set(livePages.map((page) => page.slug));
 for (const [from, to] of Object.entries(redirects)) {
   if (liveSlugs.has(from)) throw new Error(`Redirect collides with live page: /${from}/`);

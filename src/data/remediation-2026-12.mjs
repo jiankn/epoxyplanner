@@ -461,7 +461,7 @@ export function applyDecember2026Consolidation(page) {
       lastmod: updatedOn,
       reviewedOn: updatedOn,
       intro:
-        "This policy explains contact information, hosting data, and Google advertising disclosures on Epoxy Project Planner. Last updated December 13, 2026. Calculations run in your browser. Following a link between tools can put measurements and selected settings in the page URL. That URL can appear in browser history, hosting logs and requests from third-party scripts. Downloaded worksheets are created on your device. Saving a project or check stores your inputs, project and area names, optional observed result and date in local storage on this browser until you delete it or clear site data. Anyone with access to that browser can see saved checks. Scenario links include worksheet inputs in the URL fragment. Anyone you share a link with can read those values."
+        "This policy covers contact information, hosting, analytics and advertising on Epoxy Project Planner. Last updated January 1, 2027. Calculations run in your browser. Following a link between tools can put measurements and selected settings in the page URL. That URL can appear in browser history, hosting logs and requests from third-party scripts. Downloaded worksheets are created on your device. Saving a project or check stores your inputs, project and area names, optional observed result and date in local storage on this browser until you delete it or clear site data. Anyone with access to that browser can see saved checks. Scenario links include worksheet inputs in the URL fragment. Anyone you share a link with can read those values."
     };
   }
 

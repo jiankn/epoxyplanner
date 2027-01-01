@@ -142,7 +142,7 @@ function buildEmbeds({ site, pages, embeds, renderEmbedPage, assets }) {
 
 function buildAssets() {
   const files = ["site.css", "site.js", "diagram-viewer.js", "project-check.js", "project-records.js", "check-math.js", "checks.css", "site-search.js", "material-plan.js", "csv.js", "floor-plan.js", "examples.js", "calculator.js", "instant.js", "number-format.js", "tool-text.js", "planner-text.js", "project-math.js", "floor-cost-rates.js", "totalboat-tabletop-kits.js", "pour-products.js"];
-  files.push("guide-math.js", "guide-sheet.js");
+  files.push("guide-math.js", "guide-sheet.js", "clarity.js");
   const lessonsDir = path.join(projectRoot, "src/assets/lessons");
   for (const file of fs.readdirSync(lessonsDir)) {
     if (/\.(webp|mp4)$/.test(file)) copyFile(path.join(lessonsDir,file),path.join(distRoot,"assets/lessons",file));

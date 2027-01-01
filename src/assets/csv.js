@@ -14,5 +14,6 @@ export function downloadRows(name, rows) {
   link.href = url;
   link.download = name + ".csv";
   link.click();
+  document.dispatchEvent(new Event("epoxy:csv"));
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }

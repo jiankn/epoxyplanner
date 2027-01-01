@@ -180,7 +180,7 @@ export function renderCheck(slug, page = null) {
       <button data-print>${t[5]}</button><button data-share>${t[7]}</button>
       <details><summary>${t[9]}</summary><p>${t[12]} ${t[22]}</p>
       <label><span data-actual-label></span><input type="number" step="any" min="0" data-actual></label>
-      <button data-save>${t[6]}</button><button data-history>${t[21]} ↓ CSV</button><div data-records></div></details>
+      <button data-save>${t[6]}</button><button data-history>${t[21]} ↓ CSV</button><div data-records data-clarity-mask="true"></div></details>
       <span role="status"></span><input data-url hidden readonly aria-label="${t[13]}">
     </div>
     ${video}

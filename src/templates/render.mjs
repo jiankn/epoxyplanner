@@ -1,4 +1,5 @@
 import { pvuvScript } from "./analytics.mjs";
+import { clarityCopy } from "../data/clarity.mjs";
 import { toolText } from "../assets/tool-text.js";
 import { stockText, floorText, priceText } from "../assets/project-math.js";
 import { renderNavigation } from "./navigation.mjs";
@@ -1080,7 +1081,7 @@ function renderCalculationTable(table, id, dataAttr) {
     <div class="data-table-wrap" tabindex="0" role="region" aria-labelledby="${id}">
       <table class="data-table" aria-labelledby="${id}">
         <thead><tr>${table.headers.map((header) => `<th scope="col">${escapeHtml(header)}</th>`).join("")}</tr></thead>
-        <tbody></tbody>
+        <tbody data-clarity-mask="true"></tbody>
       </table>
     </div>
     <p class="table-note" data-calculation-note></p>
@@ -1128,7 +1129,7 @@ function renderCalculator(page) {
         <a class="button button--small" href="#result-panel">${escapeHtml(uiText(page, "viewDetails", "View details"))}</a>
       </div>`}
         </div>
-        <div class="result-panel" id="result-panel" data-result-panel>
+        <div class="result-panel" id="result-panel" data-result-panel data-clarity-mask="true">
           <div class="result-panel__hero" aria-live="polite" aria-atomic="true">
             <p class="eyebrow" data-primary-label="${escapeHtml(resultLabel)}">${escapeHtml(resultLabel)}</p>
             <div class="result-big" data-result-primary>--</div>
@@ -1153,7 +1154,7 @@ function renderCalculator(page) {
           </ul>
         </div>`}
       </div>
-      <div id="material-plan" data-material-plan hidden></div>
+      <div id="material-plan" data-material-plan data-clarity-mask="true" hidden></div>
       ${detailTable ? renderCalculationTable(detailTable, "calculation-table-title", "data-calculation-table") : ""}
       ${pouring ? `${renderCalculationTable({ source: uiText(page, "brandDataLink", "Manufacturer kit sizes"), title: uiText(page, "wholeKitOptions", "Whole-kit purchase options"), headers: [uiText(page, "kitHeaderYield", "Mixed yield per kit"), uiText(page, "kitHeaderCount", "Kits to buy"), uiText(page, "kitHeaderTotal", "Total mixed yield"), uiText(page, "kitHeaderSpare", "Spare after allowance")] }, "kit-table-title", "data-kit-table")}
       <button class="button button--ghost pour-plan-download" type="button" data-download-pour-plan hidden>${escapeHtml(uiText(page, "downloadPlanCsv", "Download plan (CSV)"))}</button>` : ""}
@@ -1597,6 +1598,19 @@ function renderFooter(site, page = {}, publishedSlugs = null) {
   `;
 }
 
+function renderClarityChoice(page, publishedSlugs, inline = false) {
+  const locale = page.locale || "en";
+  const copy = clarityCopy[locale];
+  const policy = hrefFor(resolveLocaleTarget("privacy", locale, publishedSlugs).slug);
+  return `<div class="replay-choice${inline ? " replay-choice--inline" : ""}" data-nosnippet>
+    <p>${escapeHtml(copy.question)} ${inline ? `<a href="${policy}">${escapeHtml(getUiLocale(locale).privacy)}</a>` : ""}</p>
+    <div>
+      <button type="button" data-replay="granted" aria-pressed="false">${copy.allow}</button>
+      <button type="button" data-replay="denied" aria-pressed="false">${copy.decline}</button>
+    </div>
+  </div>`;
+}
+
 function renderPrivacyUi(page = {}, publishedSlugs = null) {
   const locale = page.locale || "en";
   const closeLabel = uiText(page, "privacyModalClose", "Close privacy choices");
@@ -1624,6 +1638,7 @@ function renderPrivacyUi(page = {}, publishedSlugs = null) {
           <a class="button button--ghost" href="${hrefFor(privacyTarget.slug)}">${escapeHtml(policyLabel)}</a>
         </div>
         ${disclosure}
+        ${renderClarityChoice(page, publishedSlugs)}
       </section>
     </div>
   `;
@@ -1686,11 +1701,22 @@ export function renderPage(page, context) {
     ${page.allowAds !== false && (page.canonicalKey ?? page.slug) !== "epoxy-resin-calculators-by-brand" && (["calculator", "guide"].includes(page.pageType) || page.slug === "" || page.isLocaleHome) ? '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3562784107542460" crossorigin="anonymous"></script>' : ""}
     ${hasCheck || page.slug==="epoxy-resin-calculators-by-brand" || pageBody.includes('id="label-library"') ? '<link rel="stylesheet" href="/assets/checks.css" />' : ""}
     ${pvuvScript}
+    <script>
+      // Decide before first paint. A choice never moves surrounding content or ads.
+      if (location.origin === "https://epoxyplanner.com" && window === window.top) {
+        try {
+          const choice = localStorage.getItem("epoxy.replay.v1");
+          document.documentElement.dataset.replay = ["granted", "denied"].includes(choice) ? choice : "ask";
+        } catch {}
+      }
+    </script>
+    <script type="module" src="/assets/clarity.js"></script>
     ${jsonLd(page, context)}
   </head>
   <body data-page-type="${escapeHtml(page.pageType)}" data-page-slug="${escapeHtml(page.slug)}" data-locale="${escapeHtml(page.locale || "en")}" data-has-calculator="${Boolean(page.pageType === "calculator" || page.quickCalculator || page.embeddedCalculator)}">
     <a class="skip-link" href="#main-content">${escapeHtml(plannerText(page.locale, "skip"))}</a>
     ${renderHeader(site, page, searchIndexUrl, publishedSlugs)}
+    ${renderClarityChoice(page, publishedSlugs, true)}
     <main class="page-shell page-shell--compact" id="main-content">
       ${pageBody}
       ${page.reviewedOn ? `<p class="review-note">${escapeHtml(plannerText(page.locale, "updated"))} <time datetime="${escapeHtml(page.reviewedOn)}">${escapeHtml(new Intl.DateTimeFormat(page.numberLocale || "en-US", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${page.reviewedOn}T00:00:00Z`)))}</time> · <a href="${hrefFor(methodologyTarget.slug)}">${escapeHtml(plannerText(page.locale, "revision"))}</a></p>` : ""}

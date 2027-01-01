@@ -51,8 +51,16 @@ test("replay requires its own opt-in, leaves Google alone and keeps layout stabl
   await page.locator("[data-result-primary]").scrollIntoViewIfNeeded();
   await expect.poll(() => page.evaluate(() => window.calls.slice(1).map(c => c[1]).sort()))
     .toEqual(["calculator_edited", "result_visible", "unit_changed"]);
+  await page.evaluate(() => {
+    document.cookie = "_clck=test; Path=/; Domain=epoxyplanner.com; Secure";
+    document.cookie = "_clsk=test; Path=/; Secure";
+    document.cookie = "unrelated=keep; Path=/; Secure";
+    sessionStorage.setItem("_cltk", "test");
+  });
   await page.locator("[data-cookie-open]").click();
   await page.locator('#privacy-choices [data-replay="denied"]').click();
+  expect(await page.evaluate(() => [document.cookie, sessionStorage.getItem("_cltk")]))
+    .toEqual(["unrelated=keep", null]);
   expect(await page.evaluate(() => window.calls.slice(-2))).toEqual([
     ["consentv2", { ad_Storage: "denied", analytics_Storage: "denied" }], ["stop"]
   ]);

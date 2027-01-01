@@ -9,7 +9,18 @@ function initReplay(initialChoice) {
   let installed = false;
   let choice;
 
+  function clearReplayStorage() {
+    // The SDK may retain a first-party marker after ConsentV2 withdrawal.
+    // Leave the user's decision, saved projects and advertising storage alone.
+    for (const name of ["_clck", "_clsk"]) {
+      document.cookie = name + "=; Max-Age=0; Path=/; Secure";
+      document.cookie = name + "=; Max-Age=0; Path=/; Domain=epoxyplanner.com; Secure";
+    }
+    try { sessionStorage.removeItem("_cltk"); } catch {}
+  }
+
   function update(next) {
+    const withdrawn = choice === "granted" && next !== "granted";
     choice = next;
     for (const button of buttons) {
       button.setAttribute("aria-pressed", String(button.dataset.replay === next));
@@ -17,11 +28,15 @@ function initReplay(initialChoice) {
     // Project handoffs may encode measurements in query strings or fragments.
     const eligible = !location.search && !location.hash.includes("=");
     const enable = next === "granted" && eligible;
-    if (active === enable) return;
+    if (active === enable) {
+      if (withdrawn) clearReplayStorage();
+      return;
+    }
     active = enable;
     if (!enable) {
       window.clarity("consentv2", { ad_Storage: "denied", analytics_Storage: "denied" });
       window.clarity("stop");
+      clearReplayStorage();
       return;
     }
 

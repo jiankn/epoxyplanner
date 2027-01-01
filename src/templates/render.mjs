@@ -1603,7 +1603,7 @@ function renderClarityChoice(page, publishedSlugs, inline = false) {
   const copy = clarityCopy[locale];
   const policy = hrefFor(resolveLocaleTarget("privacy", locale, publishedSlugs).slug);
   return `<div class="replay-choice${inline ? " replay-choice--inline" : ""}" data-nosnippet>
-    <p>${escapeHtml(copy.question)} ${inline ? `<a href="${policy}">${escapeHtml(getUiLocale(locale).privacy)}</a>` : ""}</p>
+    <p><span data-limited-notice hidden>${escapeHtml(copy.limited)} </span>${escapeHtml(copy.question)} ${inline ? `<a href="${policy}">${escapeHtml(getUiLocale(locale).privacy)}</a>` : ""}</p>
     <div>
       <button type="button" data-replay="granted" aria-pressed="false">${copy.allow}</button>
       <button type="button" data-replay="denied" aria-pressed="false">${copy.decline}</button>
@@ -1706,7 +1706,9 @@ export function renderPage(page, context) {
       if (location.origin === "https://epoxyplanner.com" && window === window.top) {
         try {
           const choice = localStorage.getItem("epoxy.replay.v1");
-          document.documentElement.dataset.replay = ["granted", "denied"].includes(choice) ? choice : "ask";
+          if (!navigator.globalPrivacyControl && navigator.doNotTrack !== "1") {
+            document.documentElement.dataset.replay = ["granted", "denied"].includes(choice) ? choice : "ask";
+          }
         } catch {}
       }
     </script>
@@ -1716,11 +1718,11 @@ export function renderPage(page, context) {
   <body data-page-type="${escapeHtml(page.pageType)}" data-page-slug="${escapeHtml(page.slug)}" data-locale="${escapeHtml(page.locale || "en")}" data-has-calculator="${Boolean(page.pageType === "calculator" || page.quickCalculator || page.embeddedCalculator)}">
     <a class="skip-link" href="#main-content">${escapeHtml(plannerText(page.locale, "skip"))}</a>
     ${renderHeader(site, page, searchIndexUrl, publishedSlugs)}
-    ${renderClarityChoice(page, publishedSlugs, true)}
     <main class="page-shell page-shell--compact" id="main-content">
       ${pageBody}
       ${page.reviewedOn ? `<p class="review-note">${escapeHtml(plannerText(page.locale, "updated"))} <time datetime="${escapeHtml(page.reviewedOn)}">${escapeHtml(new Intl.DateTimeFormat(page.numberLocale || "en-US", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${page.reviewedOn}T00:00:00Z`)))}</time> · <a href="${hrefFor(methodologyTarget.slug)}">${escapeHtml(plannerText(page.locale, "revision"))}</a></p>` : ""}
     </main>
+    ${renderClarityChoice(page, publishedSlugs, true)}
     ${renderFooter(site, page, publishedSlugs)}
     ${renderPrivacyUi(page, publishedSlugs)}
     <script type="module" src="/assets/site.js"></script>

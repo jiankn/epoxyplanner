@@ -22,16 +22,19 @@ test.beforeEach(async ({ page, request }) => {
   });
 });
 
-test("replay requires its own opt-in, leaves Google alone and keeps layout stable", async ({page}) => {
+test("unknown location requires opt-in and leaves Google and layout alone", async ({page}) => {
   await page.goto(origin + "/");
   const banner = page.locator(".replay-choice--inline");
   const installed = page.locator('script[src="' + tag + '"]');
   const ad = page.locator('script[src*="adsbygoogle.js"]');
-  const mainTop = () => page.locator("main").evaluate(el => el.getBoundingClientRect().top);
+  const mainTop = () => page.locator("main").evaluate(el => el.getBoundingClientRect().top + scrollY);
   await expect(ad).toHaveCount(1);
   await expect(installed).toHaveCount(0);
   await expect(banner).toBeVisible();
+  await expect(banner).not.toBeInViewport();
+  await expect(page.locator("#privacy-choices")).toBeHidden();
   await page.evaluate(() => document.fonts.ready);
+  await banner.scrollIntoViewIfNeeded();
   const top = await mainTop();
   await banner.locator('[data-replay="denied"]').click();
   expect(await mainTop()).toBe(top);
@@ -74,6 +77,39 @@ test("replay requires its own opt-in, leaves Google alone and keeps layout stabl
   await page.locator('#privacy-choices [data-replay="denied"]').click();
   await page.reload();
   await expect(installed).toHaveCount(0);
+});
+
+test("limited regions start without cookies and can opt in or decline", async ({page}) => {
+  await page.route(origin + "/replay-policy", route => route.fulfill({json:{limited:true}}));
+  await page.goto(origin + "/");
+  await expect.poll(() => page.evaluate(() => window.calls)).toEqual([
+    ["consentv2", {ad_Storage:"denied", analytics_Storage:"denied"}]
+  ]);
+  expect(await page.evaluate(() => localStorage.getItem("epoxy.replay.v1"))).toBeNull();
+  const footer = page.locator(".replay-choice--inline");
+  await expect(footer).not.toBeInViewport();
+  await expect(footer.locator("[data-limited-notice]")).toBeVisible();
+  await footer.locator('[data-replay="granted"]').click();
+  expect(await page.evaluate(() => window.calls.at(-1))).toEqual([
+    "consentv2", {ad_Storage:"denied", analytics_Storage:"granted"}
+  ]);
+  await expect(page.locator('script[src="' + tag + '"]')).toHaveCount(1);
+  await footer.locator('[data-replay="denied"]').click();
+  expect(await page.evaluate(() => window.calls.at(-1))).toEqual(["stop"]);
+  await page.reload();
+  await expect(page.locator('script[src="' + tag + '"]')).toHaveCount(0);
+  await expect(page.locator('script[src*="adsbygoogle.js"]')).toHaveCount(1);
+});
+
+test("GPC overrides a prior grant without touching Google", async ({page}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("epoxy.replay.v1", "granted");
+    Object.defineProperty(navigator, "globalPrivacyControl", {value:true});
+  });
+  await page.goto(origin + "/");
+  await expect(page.locator('script[src="' + tag + '"]')).toHaveCount(0);
+  await expect(page.locator('script[src*="adsbygoogle.js"]')).toHaveCount(1);
+  await expect(page.locator(".replay-choice--inline")).toBeHidden();
 });
 
 test("saved choices work across languages and skip URLs carrying project data", async ({page}) => {

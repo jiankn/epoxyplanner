@@ -5,6 +5,22 @@ import { redirects, redirectPresets } from "../src/data/publication.mjs";
 
 const request = url => onRequest({ request: new Request(url), next: () => new Response("content", { status: 200 }) });
 
+test("regional policy is private, uses only edge geography and fails closed", async () => {
+  for (const [country, regionCode, headers, limited] of [
+    ["US", "TX", {}, true], ["US", "NC", {}, true],
+    ["US", "CA", {}, false], ["US", undefined, {}, false],
+    ["DE", "TX", {}, false], ["GB", "", {}, false], ["CH", "", {}, false],
+    ["US", "OH", {"Sec-GPC":"1"}, false], ["US", "AZ", {DNT:"1"}, false],
+    [undefined, undefined, {"CF-IPCountry":"US"}, false]
+  ]) {
+    const req = new Request("https://epoxyplanner.com/replay-policy", {headers});
+    if (country) req.cf = {country, regionCode};
+    const response = await onRequest({request:req});
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    assert.deepEqual(await response.json(), {limited});
+  }
+});
+
 test("all consolidated pages reach a live target in one redirect with their task presets", async () => {
   for (const [from, to] of Object.entries(redirects)) {
     const response = await request(`https://epoxyplanner.com/${from}/`);

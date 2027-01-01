@@ -7,6 +7,7 @@ function initReplay(initialChoice) {
   const buttons = document.querySelectorAll("button[data-replay]");
   let active = false;
   let installed = false;
+  let limited = false;
   let choice;
 
   function clearReplayStorage() {
@@ -20,6 +21,7 @@ function initReplay(initialChoice) {
   }
 
   function update(next) {
+    const previouslyLimited = active && choice === "ask";
     const withdrawn = choice === "granted" && next !== "granted";
     choice = next;
     for (const button of buttons) {
@@ -27,8 +29,15 @@ function initReplay(initialChoice) {
     }
     // Project handoffs may encode measurements in query strings or fragments.
     const eligible = !location.search && !location.hash.includes("=");
-    const enable = next === "granted" && eligible;
+    const useLimited = next === "ask" && limited;
+    const enable = (next === "granted" || useLimited) && eligible;
+    for (const notice of document.querySelectorAll("[data-limited-notice]")) {
+      notice.hidden = !(enable && useLimited);
+    }
     if (active === enable) {
+      if (active && previouslyLimited && next === "granted") {
+        window.clarity("consentv2", { ad_Storage: "denied", analytics_Storage: "granted" });
+      }
       if (withdrawn) clearReplayStorage();
       return;
     }
@@ -44,7 +53,7 @@ function initReplay(initialChoice) {
       (window.clarity.q ||= []).push(arguments);
     };
     if (installed) window.clarity("start");
-    window.clarity("consentv2", { ad_Storage: "denied", analytics_Storage: "granted" });
+    window.clarity("consentv2", { ad_Storage: "denied", analytics_Storage: useLimited ? "denied" : "granted" });
     if (installed) return;
     installed = true;
     const script = document.createElement("script");
@@ -56,12 +65,14 @@ function initReplay(initialChoice) {
   for (const button of buttons) {
     button.addEventListener("click", () => {
       const next = button.dataset.replay;
+      limited = false;
       try { localStorage.setItem(key, next); }
       catch { update("denied"); return; }
       update(next);
     });
   }
   function sync() {
+    limited = false;
     try { update(localStorage.getItem(key) || "ask"); }
     catch { update("denied"); }
   }
@@ -71,6 +82,18 @@ function initReplay(initialChoice) {
   window.addEventListener("pageshow", event => { if (event.persisted) sync(); });
   window.addEventListener("hashchange", () => update(choice));
   update(initialChoice);
+  // Never infer consent from location. The Clarity project defaults to cookies off.
+  // Only ask the edge for a boolean, without a URL, referrer or cookies.
+  if (initialChoice === "ask" && !location.search && !location.hash.includes("=")) {
+    fetch("/replay-policy", {
+      cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer",
+      redirect: "error", signal: AbortSignal.timeout?.(3500)
+    }).then(response => response.ok ? response.json() : null).then(policy => {
+      if (policy?.limited !== true || choice !== "ask" || localStorage.getItem(key) !== null) return;
+      limited = true;
+      update(choice);
+    }).catch(() => {}); // Offline, unknown or malformed policy stays opt-in.
+  }
 
   // Send only fixed event names. Never pass form fields, estimate details or CSV rows.
   const reported = new Set();

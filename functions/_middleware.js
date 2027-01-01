@@ -3,6 +3,20 @@ import { HTML_ROUTES, REDIRECTS, REDIRECT_PRESETS } from "./_generated-routes.js
 
 const CANONICAL_HOST = "epoxyplanner.com";
 
+// Conservative rollout. Unknown locations and every unlisted region stay opt-in.
+const LIMITED_ANALYTICS = new Set(["AZ", "GA", "IN", "MO", "NC", "OH", "SC", "TN", "TX", "UT", "VA", "WI"]);
+
+function replayPolicy(request) {
+  const { country, regionCode } = request.cf || {};
+  const limited = country === "US" && LIMITED_ANALYTICS.has(regionCode) &&
+    request.headers.get("Sec-GPC") !== "1" && request.headers.get("DNT") !== "1";
+  return Response.json({ limited }, { headers: {
+    "Cache-Control": "private, no-store",
+    "X-Robots-Tag": "noindex",
+    "Cross-Origin-Resource-Policy": "same-origin"
+  } });
+}
+
 const STATIC_ROOT_FILES = new Set([
   "/404.html",
   "/pt-br/404.html",
@@ -173,6 +187,7 @@ export async function onRequest(context) {
     canonicalRedirect = true;
   }
   if (canonicalRedirect) return Response.redirect(url.toString(), 301);
+  if (url.pathname === "/replay-policy") return replayPolicy(context.request);
   if (url.pathname.endsWith("/404.html")) {
     return new Response(notFoundHtml(url.pathname), {status:404, headers:{"content-type":"text/html; charset=utf-8","x-robots-tag":"noindex, follow"}});
   }
